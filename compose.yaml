@@ -1,0 +1,37 @@
+# docker compose up, then open http://localhost:8090
+# Seven emulated devices and the dashboard, all from the node image of variant-parallelism.
+name: vp-demo
+x-device: &device
+  image: ${VP_NODE_IMAGE:-ghcr.io/variantparallelism/node:latest}
+  entrypoint: [python, /device/device.py]
+  command: []
+  volumes: ["./device:/device:ro"]
+  cpus: 1
+  init: true
+services:
+  device-1: {<<: *device, hostname: device-1}
+  device-2: {<<: *device, hostname: device-2}
+  device-3: {<<: *device, hostname: device-3}
+  device-4: {<<: *device, hostname: device-4}
+  device-5: {<<: *device, hostname: device-5}
+  device-6: {<<: *device, hostname: device-6}
+  device-7: {<<: *device, hostname: device-7}
+  dashboard:
+    image: ${VP_NODE_IMAGE:-ghcr.io/variantparallelism/node:latest}
+    entrypoint: [python, /app/controller/server.py]
+    command: []
+    user: root          # writes the downloaded models to the volume
+    init: true
+    environment:
+      DASHBOARD: /app/dashboard
+      PUBLIC_PORT: ${PORT:-8090}
+      RELEASE_URL: ${RELEASE_URL:-https://github.com/VariantParallelism/variant-parallelism/releases/download/v0.1.0}
+    volumes:
+      - ./controller:/app/controller:ro
+      - ./dashboard:/app/dashboard:ro
+      - ${VP_RELEASE:-./release}:/release:ro   # optional: release files that are already here
+      - models:/models
+    ports: ["127.0.0.1:${PORT:-8090}:8090"]
+    depends_on: [device-1, device-2, device-3, device-4, device-5, device-6, device-7]
+volumes:
+  models:

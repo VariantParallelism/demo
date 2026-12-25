@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Variant Parallelism demo</title>
+  <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Variant Parallelism</h1>
+    <label>Images <select id="dataset" aria-label="Images"></select></label>
+    <label id="rate-box">Rate <select id="rate"><option value="2">2 per second</option><option value="10" selected>10 per second</option><option value="0">as fast as possible</option></select></label>
+    <label>Deadline <select id="deadline"><option>50</option><option>100</option><option selected>200</option><option>500</option><option>1000</option></select> ms</label>
+    <span class="grow"></span>
+    <button id="pause">Pause</button>
+    <button id="theme">Light mode</button>
+  </header>
+  <main>
+    <section class="top">
+      <div class="panel input">
+        <h2>Input</h2>
+        <div class="stage"><canvas id="view" width="32" height="32"></canvas><video id="video" playsinline muted hidden></video></div>
+        <div id="live" class="row" hidden>
+          <button id="camera">Use the camera</button>
+          <button id="open">Open a picture</button><input id="file" type="file" accept="image/*" hidden>
+        </div>
+        <p id="hint" class="muted"></p>
+      </div>
+      <div class="panel answer">
+        <h2>Combined prediction</h2>
+        <p id="label" class="label" aria-live="off">waiting</p>
+        <p id="detail" class="muted"></p>
+        <div class="tiles">
+          <div><span>Devices that answered</span><b id="t-answers">-</b></div>
+          <div><span>Time to the answer</span><b id="t-latency">-</b></div>
+          <div class="labelled"><span>Correct, last 500</span><b id="t-window">-</b></div>
+          <div class="labelled"><span>Correct with these devices</span><b id="t-set">-</b></div>
+        </div>
+        <p id="expected" class="muted"></p>
+        <h3>Answers per image</h3>
+        <canvas id="strip" height="84" role="img" aria-label="Number of devices that answered for the latest images"></canvas>
+        <p class="legend muted"><i class="k ok"></i>devices that answered <i class="k no"></i>no answer at all</p>
+      </div>
+    </section>
+    <section>
+      <div class="bar"><h2>Devices</h2><span class="grow"></span>
+        <button id="random">Stop a random device</button><button id="all">Restart all</button></div>
+      <div id="cards" class="cards"></div>
+    </section>
+    <p class="muted foot">The devices are containers on this computer, so their times are those of this computer and not of an edge device.</p>
+  </main>
+  <p id="error" role="alert" hidden></p>
+  <script src="app.js"></script>
+</body>
+</html>
