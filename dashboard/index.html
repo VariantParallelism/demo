@@ -3,21 +3,38 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Variant Parallelism demo</title>
+  <title>Variant Parallelism, live demo</title>
+  <meta name="author" content="Navidreza Asadi">
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <h1>Variant Parallelism</h1>
-    <label>Images <select id="dataset" aria-label="Images"></select></label>
-    <label id="rate-box">Rate <select id="rate"><option value="2">2 per second</option><option value="10" selected>10 per second</option><option value="0">as fast as possible</option></select></label>
-    <label>Deadline <select id="deadline"><option>50</option><option>100</option><option selected>200</option><option>500</option><option>1000</option></select> ms</label>
-    <span class="grow"></span>
-    <button id="pause">Pause</button>
-    <button id="theme">Light mode</button>
+    <div class="title">
+      <h1><a href="https://variantparallelism.github.io">Variant Parallelism</a></h1>
+      <p class="lead">Fast distributed inference that keeps answering when devices fail</p>
+      <p class="authors"><span>VP paper</span> <b>Navidreza Asadi</b>, Maziar Goudarzi<br>
+        <span>VIP paper</span> <b>Navidreza Asadi</b>, Sagnik Dutta, Wolfgang Kellerer</p>
+    </div>
+    <nav aria-label="Links">
+      <a class="button primary" href="https://doi.org/10.1109/JIOT.2023.3285877">VP paper, IEEE Internet of Things Journal 2024</a>
+      <a class="button primary" href="https://doi.org/10.1109/GCWkshps68340.2025.11590858">VIP paper, Globecom 2025</a>
+      <a class="button" href="https://variantparallelism.github.io">Project page</a>
+      <a class="button" href="https://github.com/VariantParallelism/variant-parallelism">Code and artifact</a>
+      <a class="button" href="https://github.com/VariantParallelism/demo">Demo code</a>
+      <a class="button" href="#cite">Cite</a>
+      <button id="theme">Light mode</button>
+    </nav>
   </header>
   <main>
+    <div class="controls">
+      <label>Task <select id="dataset" aria-label="Task"></select></label>
+      <label id="rate-box">Rate <select id="rate"><option value="1">1 per second</option><option value="2" selected>2 per second</option><option value="10">10 per second</option><option value="0">as fast as possible</option></select></label>
+      <label>Deadline <select id="deadline"><option>50</option><option>100</option><option selected>200</option><option>500</option><option>1000</option></select> ms</label>
+      <button id="pause">Pause</button>
+      <span class="grow"></span>
+      <button id="random">Stop a random device</button><button id="all">Restart all</button>
+    </div>
     <section class="top">
       <div class="panel input">
         <h2>Input</h2>
@@ -33,23 +50,72 @@
         <p id="label" class="label" aria-live="off">waiting</p>
         <p id="detail" class="muted"></p>
         <div class="tiles">
-          <div><span>Devices that answered</span><b id="t-answers">-</b></div>
-          <div><span>Time to the answer</span><b id="t-latency">-</b></div>
-          <div class="labelled"><span>Correct, last 500</span><b id="t-window">-</b></div>
-          <div class="labelled"><span>Correct with these devices</span><b id="t-set">-</b></div>
+          <div><span id="s-name">Speedup over the base model</span><b id="s-value">-</b><span id="s-note"></span></div>
+          <div><span>Accuracy, full test set</span><b id="a-value">-</b><span id="a-note"></span></div>
         </div>
-        <p id="expected" class="muted"></p>
         <h3>Answers per image</h3>
         <canvas id="strip" height="84" role="img" aria-label="Number of devices that answered for the latest images"></canvas>
         <p class="legend muted"><i class="k ok"></i>devices that answered <i class="k no"></i>no answer at all</p>
       </div>
+      <div class="panel compare">
+        <h2>Comparison with the base model</h2>
+        <table>
+          <thead><tr><td></td><th scope="col" class="ours">Variants</th><th scope="col" class="base">Base model</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Prediction</th><td id="o-label">-</td><td id="b-label">-</td></tr>
+            <tr><th scope="row">Devices that answered</th><td id="o-answers">-</td><td id="b-answers">-</td></tr>
+            <tr><th scope="row">Computing time, slowest device</th><td id="o-cpu">-</td><td id="b-cpu">-</td></tr>
+            <tr><th scope="row">Time to the answer</th><td id="o-ms">-</td><td id="b-ms">-</td></tr>
+            <tr class="labelled"><th scope="row" id="window">Correct</th><td id="o-hits">-</td><td id="b-hits">-</td></tr>
+            <tr><th scope="row">Model per device</th><td id="o-size">-</td><td id="b-size">-</td></tr>
+            <tr><th scope="row">Million operations per device</th><td id="o-macs">-</td><td id="b-macs">-</td></tr>
+          </tbody>
+        </table>
+        <p id="b-note" class="muted"></p>
+      </div>
     </section>
     <section>
-      <div class="bar"><h2>Devices</h2><span class="grow"></span>
-        <button id="random">Stop a random device</button><button id="all">Restart all</button></div>
+      <h2>Devices</h2>
       <div id="cards" class="cards"></div>
+      <p class="muted foot">The devices are containers on a single machine, so their times are those of this machine and not of an edge device.</p>
     </section>
-    <p class="muted foot">The devices are containers on this computer, so their times are those of this computer and not of an edge device.</p>
+    <section id="cite">
+      <h2>Cite</h2>
+      <div class="cites">
+        <div class="panel">
+          <p>Navidreza Asadi and Maziar Goudarzi, <a href="https://doi.org/10.1109/JIOT.2023.3285877">Variant Parallelism:
+            Lightweight Deep Convolutional Models for Distributed Inference on IoT Devices</a>,
+            IEEE Internet of Things Journal, 2024.</p>
+          <button type="button" class="copy">Copy BibTeX</button>
+          <pre><code>@article{asadi2024variant,
+  author  = {Asadi, Navidreza and Goudarzi, Maziar},
+  title   = {Variant Parallelism: Lightweight Deep Convolutional Models for
+             Distributed Inference on {IoT} Devices},
+  journal = {IEEE Internet of Things Journal},
+  volume  = {11},
+  number  = {1},
+  pages   = {345--352},
+  year    = {2024},
+  doi     = {10.1109/JIOT.2023.3285877}
+}</code></pre>
+        </div>
+        <div class="panel">
+          <p>Navidreza Asadi, Sagnik Dutta, and Wolfgang Kellerer, <a href="https://doi.org/10.1109/GCWkshps68340.2025.11590858">Variant
+            Generation and Diversity Strategies for Enhanced Variant Parallelism in Edge AI</a>,
+            IEEE Globecom Workshops, 2025.</p>
+          <button type="button" class="copy">Copy BibTeX</button>
+          <pre><code>@inproceedings{asadi2025vip,
+  author    = {Asadi, Navidreza and Dutta, Sagnik and Kellerer, Wolfgang},
+  title     = {Variant Generation and Diversity Strategies for Enhanced Variant
+               Parallelism in Edge {AI}},
+  booktitle = {2025 IEEE Globecom Workshops (GC Wkshps)},
+  pages     = {2277--2283},
+  year      = {2025},
+  doi       = {10.1109/GCWkshps68340.2025.11590858}
+}</code></pre>
+        </div>
+      </div>
+    </section>
   </main>
   <p id="error" role="alert" hidden></p>
   <script src="app.js"></script>

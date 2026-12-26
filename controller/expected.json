@@ -30,7 +30,8 @@
 "v1+v2+v4+v5": 95.75,
 "v1+v3+v4+v5": 95.62,
 "v2+v3+v4+v5": 95.78,
-"v1+v2+v3+v4+v5": 95.8
+"v1+v2+v3+v4+v5": 95.8,
+"mobilenetv2": 96.71
 },
 "food101": {
 "v1": 58.08,
@@ -159,7 +160,8 @@
 "v1+v2+v4+v5+v6+v7": 79.68,
 "v1+v3+v4+v5+v6+v7": 79.74,
 "v2+v3+v4+v5+v6+v7": 79.75,
-"v1+v2+v3+v4+v5+v6+v7": 79.79
+"v1+v2+v3+v4+v5+v6+v7": 79.79,
+"mobilenetv2": 82.11
 },
 "imagenet": {
 "vim1": 50.88,
@@ -288,6 +290,17 @@
 "vim1+vim2+vim4+vim5+vim6+vim7": 69.36,
 "vim1+vim3+vim4+vim5+vim6+vim7": 69.47,
 "vim2+vim3+vim4+vim5+vim6+vim7": 69.49,
-"vim1+vim2+vim3+vim4+vim5+vim6+vim7": 69.52
+"vim1+vim2+vim3+vim4+vim5+vim6+vim7": 69.52,
+"mobilenetv2": 71.3
+},
+"speedup": {
+"v1": 12.8,
+"v2": 8.3,
+"v3": 5.8,
+"v4": 4.1,
+"v5": 3.1,
+"v6": 2.4,
+"v7": 1.6,
+"mobilenetv2": 1.0
 }
 }

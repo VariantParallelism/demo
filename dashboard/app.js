@@ -7,8 +7,9 @@ const post = async (path, body) => {
 };
 const WINDOW = 500, BARS = 150;
 let state, expected, samples, cards = {}, paused = false, epoch = 0;
+let switching = false, working = Promise.resolve();   // a new task waits for the image in progress
 let source = null;                       // the picture or video that is classified
-let next = 0, recent = [], perSet = {}, history = [];
+let next = 0, recent = [], history = [], times = [];
 
 function fail(e) {
   $("error").textContent = e.message;
@@ -16,6 +17,11 @@ function fail(e) {
   clearTimeout(fail.timer);
   fail.timer = setTimeout(() => { $("error").hidden = true; }, 5000);
 }
+const median = (values) => {              // of the latest images that got an answer
+  const v = values.filter((x) => x !== null).sort((a, b) => a - b);
+  return v.length ? `${v[v.length >> 1].toFixed(1)} ms` : "-";
+};
+const variants = () => state.devices.filter((d) => !d.baseline);
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -28,12 +34,12 @@ function buildCards() {
   $("cards").replaceChildren();
   cards = {};
   for (const d of state.devices) {
-    const card = el("article", "card"), head = el("div", "head"), c = { card };
+    const card = el("article", d.baseline ? "card base" : "card"), head = el("div", "head"), c = { card };
     c.state = el("span", "state");
-    head.append(el("b", "", d.name), el("span", "muted", `variant ${d.variant}`), c.state);
+    head.append(el("b", "", d.name.replace("device-", "Device ").replace("baseline", "Base model")), el("span", "muted", d.baseline ? "full network" : `variant ${d.variant.replace(/^v(im)?/, "V$1")}`), c.state);
     c.ms = el("p", "ms", "-");
     c.votes = el("div", "votes");
-    const model = el("p", "muted", `${(d.bytes / 1e6).toFixed(2)} MB, ${Math.round(d.macs / 1e6)} M MACs`);
+    const model = el("p", "muted", `${(d.bytes / 1e6).toFixed(2)} MB, ${Math.round(d.macs / 1e6)} M operations`);
     c.delay = slider("Delay", 1000, 10, (v) => `${v} ms`, (v) => configure(d.name, { delay_ms: v }));
     c.loss = slider("Loss", 100, 5, (v) => `${v} %`, (v) => configure(d.name, { drop_rate: v / 100 }));
     c.button = el("button", "", "Stop");
@@ -58,8 +64,10 @@ const configure = (name, values) => post(`/api/device/${name}/configure`, JSON.s
 
 async function refresh() {
   const at = epoch, s = await (await fetch("/api/state")).json();
-  if (at !== epoch) return;
+  if (at !== epoch || switching) return;
+  const changed = s.dataset !== state.dataset;           // from another window
   state = s;
+  if (changed) { $("dataset").value = s.dataset; if (s.samples) use(null); return reset(); }
   for (const d of s.devices) {
     const c = cards[d.name];
     if (!c) continue;
@@ -86,26 +94,51 @@ function showSample(i) {
   }
   ctx.putImageData(px, 0, 0);
 }
-function grab() {                         // centre square of the picture, as RGB bytes
+const ahead = document.createElement("canvas");
+async function loadFood(i) {               // scaled to a square, as for the measured accuracy
+  const r = await fetch(`/api/food101/${i}`);
+  if (!r.ok) throw new Error("A Food-101 image is missing.");
+  const picture = await createImageBitmap(await r.blob(), { imageOrientation: "none" });
+  const n = state.input_size;             // drawn aside and shown together with its answer
+  Object.assign(ahead, { width: n, height: n });
+  const ctx = ahead.getContext("2d", { willReadFrequently: true });
+  ctx.imageSmoothingQuality = "low";
+  ctx.drawImage(picture, 0, 0, n, n);
+  picture.close();
+  return pixels(ctx, n);
+}
+function grab() {                         // centre square of the picture
   const n = state.input_size, ctx = $("view").getContext("2d", { willReadFrequently: true });
   const w = source.videoWidth || source.width, h = source.videoHeight || source.height, s = Math.min(w, h);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(source, (w - s) / 2, (h - s) / 2, s, s, 0, 0, n, n);
+  return pixels(ctx, n);
+}
+function pixels(ctx, n) {
   const a = ctx.getImageData(0, 0, n, n).data, rgb = new Uint8Array(n * n * 3);
   for (let p = 0, q = 0; p < a.length; p += 4) { rgb[q++] = a[p]; rgb[q++] = a[p + 1]; rgb[q++] = a[p + 2]; }
   return rgb;
 }
 function show(r) {
-  const answered = Object.keys(r.devices), total = state.devices.length;
+  const answered = Object.keys(r.devices), used = variants(), total = used.length, b = r.baseline;
   $("label").textContent = r.label ?? "no answer";
   $("label").classList.toggle("none", r.label === null);
   $("detail").textContent = r.label === null ? "No device answered before the deadline."
     : `${Math.round(r.confidence * 100)} % of the combined score` +
       (r.truth ? (r.truth === r.label ? ", correct" : `, wrong, this is a ${r.truth}`) : "");
-  $("t-answers").textContent = `${answered.length} of ${total}`;
-  $("t-latency").textContent = `${r.latency_ms.toFixed(1)} ms`;
+  const verdict = (id, label) => {
+    $(id).textContent = label ?? "no answer";
+    $(id).className = !label ? "bad" : !r.truth ? "" : label === r.truth ? "good" : "bad";
+  };
+  verdict("o-label", r.label);
+  verdict("b-label", b?.label);
+  $("o-answers").textContent = `${answered.length} of ${total}`;
+  $("b-answers").textContent = `${b ? 1 : 0} of 1`;
+  times.push([answered.length ? Math.max(...answered.map((d) => r.devices[d].ms)) : null, b?.ms ?? null, r.label === null ? null : r.latency_ms, b?.latency_ms ?? null]);
+  if (times.length > 20) times.shift();
+  ["o-cpu", "b-cpu", "o-ms", "b-ms"].forEach((id, i) => { $(id).textContent = median(times.map((t) => t[i])); });
   for (const [name, c] of Object.entries(cards)) {
-    const a = r.devices[name];
+    const a = name === "baseline" ? b : r.devices[name];
     if (!a) { if (c.online) mark(c, "late", "no answer"); continue; }
     mark(c, "ok", "answered");
     c.ms.textContent = `${a.ms.toFixed(1)} ms`;
@@ -119,21 +152,25 @@ function show(r) {
   history.push(answered.length);
   if (history.length > BARS) history.shift();
   drawStrip(total);
-  const key = state.devices.filter((d) => d.name in r.devices).map((d) => d.variant).join("+");
+  const key = used.filter((d) => d.name in r.devices).map((d) => d.variant).join("+");
   if (r.truth) {
-    const hit = r.truth === r.label;
-    recent.push(hit);
+    recent.push([r.truth === r.label, r.truth === b?.label]);
     if (recent.length > WINDOW) recent.shift();
-    const s = perSet[key] ??= { n: 0, hits: 0 };
-    s.n++; s.hits += hit;
-    $("t-window").textContent = percent(recent.filter(Boolean).length, recent.length);
-    $("t-set").textContent = percent(s.hits, s.n);
+    const share = (i) => `${(100 * recent.filter((x) => x[i]).length / recent.length).toFixed(1)} %`;
+    $("window").textContent = `Correct, last ${recent.length}`;
+    $("o-hits").textContent = share(0);
+    $("b-hits").textContent = share(1);
   }
-  const e = expected[r.dataset][key];
-  $("expected").textContent = e === undefined ? "Without an answer there is no prediction."
-    : `Measured accuracy of ${key.replaceAll("+", ", ")} on the full ${state.datasets[r.dataset]} test set: ${e.toFixed(1)} %`;
+  const e = expected[r.dataset][key], base = expected[r.dataset].mobilenetv2;
+  const last = used.filter((d) => d.name in r.devices).at(-1), full = state.devices.find((d) => d.baseline);
+  const speed = last && expected.speedup[last.variant];           // the ImageNet variants were not timed
+  $("s-name").textContent = speed || !last ? "Speedup over the base model" : "Less computation than the base model";
+  $("s-value").textContent = !last ? "-" : `${(speed ?? full.macs / last.macs).toFixed(1)}×`;
+  const late = used.some((d) => cards[d.name]?.online && !(d.name in r.devices));
+  $("s-note").textContent = late && last ? "computing time only, a late device holds up the answer" : last ? `set by ${last.variant.replace(/^v(im)?/, "V$1")}, the slowest device` : "";
+  $("a-value").textContent = e === undefined ? "-" : `${e.toFixed(1)} %`;
+  $("a-note").textContent = `base model ${base.toFixed(1)} %`;
 }
-const percent = (hits, n) => `${(100 * hits / n).toFixed(1)} %`;
 
 function drawStrip(total) {
   const c = $("strip"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = 84;
@@ -158,15 +195,24 @@ function drawStrip(total) {
 async function loop() {
   for (;;) {
     const t0 = performance.now(), at = epoch, labelled = state.samples > 0;
-    let wait = 60;
-    if (!paused && (labelled || (source && (source.videoWidth || source.width)))) {
+    let wait = 60, done;
+    working = new Promise((f) => { done = f; });
+    if (!paused && !switching && (labelled || (source && (source.videoWidth || source.width)))) {
       try {
         const deadline = $("deadline").value;
         let r;
         if (labelled) {
           const i = next++ % state.samples;
-          r = await post(`/api/classify?deadline=${deadline}&sample=${i}`);
-          if (at === epoch) { showSample(i); show(r); }
+          if (state.dataset === "food101") {
+            const body = await loadFood(i);
+            if (at !== epoch) { done(); continue; }
+            r = await post(`/api/classify?deadline=${deadline}&sample=${i}`, body);
+            if (at === epoch) $("view").getContext("2d").drawImage(ahead, 0, 0);
+          } else {
+            r = await post(`/api/classify?deadline=${deadline}&sample=${i}`);
+            if (at === epoch) showSample(i);
+          }
+          if (at === epoch) show(r);
           wait = +$("rate").value ? 1000 / $("rate").value : 0;
         } else {
           r = await post(`/api/classify?deadline=${deadline}`, grab());
@@ -175,6 +221,7 @@ async function loop() {
         }
       } catch (e) { if (at === epoch) fail(e); wait = 1000; }
     }
+    done();
     await new Promise((f) => setTimeout(f, Math.max(0, wait - (performance.now() - t0))));
   }
 }
@@ -182,19 +229,32 @@ async function loop() {
 // ---- controls -------------------------------------------------------------
 function reset() {
   epoch++;
-  recent = []; perSet = {}; history = [];
+  recent = []; history = []; times = []; next = 0;
   const live = !state.samples;
   $("live").hidden = !live;
   $("rate-box").hidden = live;
   document.querySelectorAll(".labelled").forEach((e) => { e.hidden = live; });
   Object.assign($("view"), { width: state.input_size, height: state.input_size });
-  $("view").classList.toggle("pixels", !live);
+  $("view").classList.toggle("pixels", state.input_size < 64);
   $("label").textContent = "waiting"; $("label").classList.remove("none");
-  for (const id of ["detail", "expected"]) $(id).textContent = "";
-  for (const id of ["t-answers", "t-latency", "t-window", "t-set"]) $(id).textContent = "-";
+  for (const id of ["detail", "s-note", "a-note"]) $(id).textContent = "";
+  for (const id of ["s-value", "a-value"]) $(id).textContent = "-";
+  for (const id of ["label", "answers", "cpu", "ms", "hits"]) for (const who of "ob") {
+    $(`${who}-${id}`).textContent = "-"; $(`${who}-${id}`).className = "";
+  }
+  const base = state.devices.find((d) => d.baseline), used = variants();
+  const range = (f, format) => [Math.min(...used.map(f)), Math.max(...used.map(f))].map(format).join(" to ");
+  const mb = (d) => d.bytes / 1e6, macs = (d) => d.macs / 1e6;
+  $("o-size").textContent = `${range(mb, (x) => x.toFixed(1))} MB`;
+  $("b-size").textContent = `${mb(base).toFixed(1)} MB`;
+  $("o-macs").textContent = range(macs, Math.round);
+  $("b-macs").textContent = Math.round(macs(base));
+  $("b-note").textContent = `The base model is the full MobileNetV2 on one more device. It sees the same images, and the two take turns in going first. The time to the answer includes sending the image to the devices. Times are medians of the latest 20 images on this machine.` +
+    (state.dataset === "imagenet" ? "" : " We measured the speedup on one CPU core with the Food-101 models.") +
+    (state.dataset === "imagenet" ? " Its weights and its accuracy are those published by Keras." : "");
   $("hint").textContent = live
-    ? "Pictures go to the devices on this computer and nowhere else. The models see the centre square."
-    : `${state.samples} test images with known labels, 32 x 32 pixels each.`;
+    ? "Pictures stay on this machine. The models see the centre square."
+    : `${state.samples} test images with known labels.`;
   buildCards();
   refresh();
 }
@@ -204,7 +264,14 @@ function use(s) {
   source = s;
 }
 $("dataset").onchange = async (e) => {
-  try { state = await post(`/api/dataset/${e.target.value}`); if (state.samples) use(null); reset(); } catch (x) { fail(x); }
+  switching = true;
+  try {
+    await working;
+    state = await post(`/api/dataset/${e.target.value}`);
+    if (state.samples) use(null);
+    reset();
+  } catch (x) { fail(x); }
+  switching = false;
 };
 $("camera").onclick = async () => {
   try {
@@ -223,7 +290,7 @@ $("file").onchange = async (e) => {
 };
 $("pause").onclick = () => { paused = !paused; $("pause").textContent = paused ? "Continue" : "Pause"; };
 $("random").onclick = () => {
-  const up = state.devices.filter((d) => d.control?.running);
+  const up = variants().filter((d) => d.control?.running);
   if (up.length) device(up[Math.floor(Math.random() * up.length)].name, "stop");
 };
 $("all").onclick = async () => {
@@ -235,6 +302,12 @@ $("all").onclick = async () => {
   } catch (e) { fail(e); }
   refresh();
 };
+for (const b of document.querySelectorAll(".copy")) {
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(b.nextElementSibling.textContent); b.textContent = "Copied"; } catch (e) { b.textContent = "Not possible"; }
+    setTimeout(() => { b.textContent = "Copy BibTeX"; }, 1500);
+  };
+}
 const themeLabel = () => { $("theme").textContent = document.documentElement.dataset.theme === "light" ? "Dark mode" : "Light mode"; };
 $("theme").onclick = () => {
   const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -249,7 +322,7 @@ $("theme").onclick = () => {
   expected = await (await fetch("/api/expected")).json();
   samples = new Uint8Array(await (await fetch("/api/samples")).arrayBuffer());
   for (const [k, title] of Object.entries(state.datasets)) {
-    const o = el("option", "", k === "cifar10" ? `${title}, labelled test images` : `${title}, camera or picture`);
+    const o = el("option", "", k === "imagenet" ? `${title}, camera or picture` : title);
     o.value = k;
     $("dataset").append(o);
   }

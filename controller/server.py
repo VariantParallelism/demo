@@ -1,6 +1,6 @@
-"""Dashboard server. Classifies images with the master of variant-parallelism.
+"""Dashboard server. Classifies images with the requester of variant-parallelism.
 
-The protocol and the aggregation come from `variant_parallelism.runtime.master`. This file adds
+The protocol and the aggregation come from `variant_parallelism.runtime.requester`. This file adds
 a web API, the download of the released models and the controls of the emulated devices.
 """
 import hashlib
@@ -16,8 +16,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import food101
 import numpy as np
-from variant_parallelism.runtime.master import Master, NoAnswer, load_deployments
+from variant_parallelism.runtime.requester import NoAnswer, Requester, load_deployments
 
 log = logging.getLogger("demo")
 HERE = Path(__file__).parent
@@ -28,14 +29,17 @@ URL = os.environ.get("RELEASE_URL", "https://github.com/VariantParallelism/varia
                      "/releases/download/v0.1.0")
 FILES = {
     "vp-tflite.tar.gz": "ab86035b5b9fabb6cc5103aa4ac9de0682d966a948c39093c65703e3ac2f94c3",
+    "vp-baselines-tflite.tar.gz": "e41897aaa5a81f91e712d6e6369a8ee22374c7ddad55c22b83ea2d10e010d983",
     "samples-cifar10.npz": "309668cc13ca599ae256ad4fb2a2a23e9f7ade1ffa3bcee0d8ed8d6f10c1c014",
 }
 DATASETS = {
-    "cifar10": {"title": "CIFAR-10", "run": "vp-cifar10", "samples": True},
-    "food101": {"title": "Food-101", "run": "vp-food101", "samples": False},
-    "imagenet": {"title": "ImageNet", "run": "vp-imagenet-2023", "samples": False},
+    "food101": {"title": "Food-101", "run": "vp-food101", "baseline": "vp-food101-baseline"},
+    "cifar10": {"title": "CIFAR-10", "run": "vp-cifar10", "baseline": "vp-cifar10-baseline"},
+    "imagenet": {"title": "ImageNet", "run": "vp-imagenet-2023",
+                 "baseline": "vp-imagenet-baseline"},
 }
 DEVICES = [f"device-{i}" for i in range(1, 8)]
+BASELINE = "baseline"                    # one more device, with the full MobileNetV2
 LABELS = json.loads((HERE / "labels.json").read_text())
 EXPECTED = json.loads((HERE / "expected.json").read_text())
 
@@ -65,73 +69,116 @@ def fetch_release() -> None:
         done.touch()
 
 
+def fetch_food101() -> bool:
+    log.info("getting %d Food-101 test images", len(food101.INDEX["images"]))
+    try:
+        food101.download(MODELS / "food101")
+        return True
+    except (OSError, ValueError) as e:
+        log.warning("Food-101 images are not available, starting with CIFAR-10: %s", e)
+        del DATASETS["food101"]
+        return False
+
+
+def load(run: str, hosts: list[str]) -> tuple[Requester, dict]:
+    manifest = MODELS / run / "tflite-dynamic" / "manifest.json"
+    info = json.loads(manifest.read_text())
+    nodes = [{"host": host, "variant": v["name"]}
+             for host, v in zip(hosts, info["variants"], strict=False)]
+    return Requester(load_deployments(manifest, nodes), k=2), info
+
+
+def describe(vote: np.ndarray, ms: float, names: list[str]) -> dict:
+    best = np.argsort(-vote, kind="stable")[:2]
+    return {"ms": ms, "top": [[names[i], float(vote[i])] for i in best]}
+
+
 class Cluster:
-    """One master at a time; changing the dataset sends new models to the same devices."""
+    """The variants and the baseline; changing the dataset sends new models to the same devices."""
 
     def __init__(self, dataset: str):
         self.lock = threading.Lock()
-        self.master: Master | None = None
-        self.status: dict[str, dict | None] = dict.fromkeys(DEVICES)
+        self.requester: Requester | None = None
+        self.baseline: Requester | None = None
+        self.variants_first = False
+        self.status: dict[str, dict | None] = dict.fromkeys([*DEVICES, BASELINE])
         with np.load(MODELS / "samples-cifar10.npz") as z:
             self.samples, self.labels = z["images"], z["labels"]
         self.select(dataset)
-        for name in DEVICES:
+        for name in self.status:
             threading.Thread(target=self._watch, args=(name,), daemon=True).start()
 
     def select(self, dataset: str) -> None:
-        manifest = MODELS / DATASETS[dataset]["run"] / "tflite-dynamic" / "manifest.json"
-        info = json.loads(manifest.read_text())
-        nodes = [{"host": host, "variant": v["name"]}
-                 for host, v in zip(DEVICES, info["variants"], strict=False)]
-        deployments = load_deployments(manifest, nodes)
         with self.lock:
-            if self.master:
-                self.master.close()
-            self.dataset, self.info = dataset, info
-            self.master = Master(deployments, k=2)
+            for requester in (self.requester, self.baseline):
+                if requester:
+                    requester.close()
+            self.dataset = dataset
+            self.requester, self.info = load(DATASETS[dataset]["run"], DEVICES)
+            self.baseline, self.baseline_info = load(DATASETS[dataset]["baseline"], [BASELINE])
+
+    def sample_count(self) -> int:
+        return {"cifar10": len(self.samples), "food101": len(food101.INDEX["images"])}.get(
+            self.dataset, 0)
 
     def classify(self, image: np.ndarray | None, sample: int | None, deadline_ms: float) -> dict:
         with self.lock:
-            dataset, size, links = self.dataset, self.info["input_size"], self.master.links
+            dataset, size, links = self.dataset, self.info["input_size"], self.requester.links
             names = LABELS[dataset]
-            out = {"dataset": dataset, "devices": {}, "label": None}
+            out = {"dataset": dataset, "devices": {}, "label": None, "baseline": None}
             if sample is not None:
-                if not DATASETS[dataset]["samples"]:
+                if not self.sample_count():
                     raise ValueError("this dataset has no sample images")
-                image = self.samples[sample]
-                out["truth"] = names[int(self.labels[sample])]
+                sample %= self.sample_count()
+                if dataset == "cifar10":
+                    image, truth = self.samples[sample], int(self.labels[sample])
+                else:                    # the browser has decoded and scaled the picture
+                    truth = food101.INDEX["images"][sample]["label"]
+                out["truth"] = names[truth]
             if image.size != size * size * 3:
                 raise ValueError(f"expected {size} x {size} RGB pixels")
-            t0 = time.perf_counter()
-            try:
-                p = self.master.infer(image.reshape(size, size, 3), deadline_ms)
-            except NoAnswer:
-                out["latency_ms"] = (time.perf_counter() - t0) * 1000
-                return out
-        out |= {"label": names[p.label], "confidence": float(p.probs[p.label]),
-                "latency_ms": p.latency_ms}
-        for link in links:
-            if link.key in p.votes:
-                vote = p.votes[link.key]
-                best = np.argsort(-vote, kind="stable")[:2]
-                out["devices"][link.dep.host] = {
-                    "ms": p.worker_ms[link.key],
-                    "top": [[names[i], float(vote[i])] for i in best]}
+            image = image.reshape(size, size, 3)
+            # One after the other, so that they do not compete for the processor. They take turns in
+            # going first, because the first one often has to wake the processor up.
+            self.variants_first = not self.variants_first
+            answers = {}
+            for requester in ((self.requester, self.baseline) if self.variants_first
+                              else (self.baseline, self.requester)):
+                t0 = time.perf_counter()
+                try:
+                    answers[requester] = requester.infer(image, deadline_ms)
+                except NoAnswer:
+                    answers[requester] = None
+                    if requester is self.requester:
+                        out["latency_ms"] = (time.perf_counter() - t0) * 1000
+            p, b, link = answers[self.requester], answers[self.baseline], self.baseline.links[0]
+            if b:
+                out["baseline"] = {"label": names[b.label], "latency_ms": b.latency_ms} | describe(
+                    b.votes[link.key], b.worker_ms[link.key], names)
+        if p:
+            out |= {"label": names[p.label], "confidence": float(p.probs[p.label]),
+                    "latency_ms": p.latency_ms}
+            out["devices"] = {
+                link.dep.host: describe(p.votes[link.key], p.worker_ms[link.key], names)
+                for link in links if link.key in p.votes}
         return out
 
     def state(self) -> dict:
         with self.lock:
-            links, dataset, info = self.master.links, self.dataset, self.info
-        variants = {v["name"]: v for v in info["variants"]}
+            links = [*self.requester.links, *self.baseline.links]
+            dataset, info = self.dataset, self.info
+            variants = {v["name"]: v
+                        for v in info["variants"] + self.baseline_info["variants"]}
         return {
             "dataset": dataset, "input_size": info["input_size"],
             "datasets": {k: v["title"] for k, v in DATASETS.items()},
-            "samples": len(self.samples) if DATASETS[dataset]["samples"] else 0,
+            "samples": self.sample_count(),
             "devices": [{
                 "name": link.dep.host, "variant": link.dep.variant,
                 "online": link.ready.is_set(), "control": self.status[link.dep.host],
                 "bytes": variants[link.dep.variant]["bytes"],
                 "macs": variants[link.dep.variant]["macs"],
+                "baseline": link.dep.host == BASELINE,
             } for link in links],
         }
 
@@ -155,11 +202,11 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     cluster: Cluster
 
-    def _send(self, body: bytes, kind: str, code: int = 200) -> None:
+    def _send(self, body: bytes, kind: str, code: int = 200, cache: str = "no-store") -> None:
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.end_headers()
         self.wfile.write(body)
 
@@ -174,6 +221,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(EXPECTED)
         if path == "/api/samples":
             return self._send(self.cluster.samples.tobytes(), "application/octet-stream")
+        if path.startswith("/api/food101/"):
+            number = path.rsplit("/", 1)[1]
+            file = MODELS / "food101" / f"{number}.jpg"
+            if not number.isdecimal() or not file.is_file():
+                return self._json({"error": "not found"}, 404)
+            return self._send(file.read_bytes(), "image/jpeg", cache="max-age=86400")
         file = (DASHBOARD / (path.lstrip("/") or "index.html")).resolve()
         if not file.is_relative_to(DASHBOARD) or not file.is_file():
             return self._json({"error": "not found"}, 404)
@@ -193,15 +246,13 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if parts == ["api", "classify"]:
                 sample = int(query["sample"][0]) if "sample" in query else None
-                if sample is not None:
-                    sample %= len(self.cluster.samples)
                 deadline = min(max(float(query.get("deadline", ["200"])[0]), 10), 2000)
                 return self._json(self.cluster.classify(
                     np.frombuffer(body, np.uint8), sample, deadline))
             if parts[:2] == ["api", "dataset"] and parts[2] in DATASETS:
                 self.cluster.select(parts[2])
                 return self._json(self.cluster.state())
-            if parts[:2] == ["api", "device"] and parts[2] in DEVICES \
+            if parts[:2] == ["api", "device"] and parts[2] in self.cluster.status \
                     and parts[3] in ("start", "stop", "configure"):
                 return self._json(self.cluster.control(parts[2], parts[3], body))
         except OSError:
@@ -217,6 +268,6 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
     fetch_release()
-    Handler.cluster = Cluster("cifar10")
+    Handler.cluster = Cluster("food101" if fetch_food101() else "cifar10")
     log.info("open http://localhost:%s", os.environ.get("PUBLIC_PORT", "8090"))
     ThreadingHTTPServer(("0.0.0.0", 8090), Handler).serve_forever()
