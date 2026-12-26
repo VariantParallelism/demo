@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Variant Parallelism live demo: distributed inference on edge devices</title>
-  <meta name="description" content="Live demo of variant parallelism. Several devices classify the same image with their own variant of a neural network, and predictions continue when devices are stopped or slowed down.">
+  <meta name="description" content="Live demo of variant parallelism. Several devices classify every image, each with its own variant of a neural network, and predictions continue when devices are stopped or slowed down.">
   <meta name="author" content="Navidreza Asadi">
   <link rel="canonical" href="https://variantparallelism.github.io/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Variant Parallelism">
   <meta property="og:title" content="Variant Parallelism live demo: distributed inference on edge devices">
-  <meta property="og:description" content="Live demo of variant parallelism. Several devices classify the same image with their own variant of a neural network, and predictions continue when devices are stopped or slowed down.">
+  <meta property="og:description" content="Live demo of variant parallelism. Several devices classify every image, each with its own variant of a neural network, and predictions continue when devices are stopped or slowed down.">
   <meta property="og:url" content="https://variantparallelism.github.io/">
   <meta property="og:image" content="https://variantparallelism.github.io/assets/social.png">
   <meta property="og:image:width" content="1200">
@@ -155,7 +155,7 @@
       <ol class="steps">
         <li class="panel">
           <h3>Prepare the boards</h3>
-          <p>Up to seven boards can take part, and they have to be in the same network as your computer. They need Docker and a
+          <p>Up to seven boards can take part, as long as they share a network with your computer. They need Docker and a
             64-bit system, where <code>uname -m</code> prints <code>aarch64</code>.</p>
           <p><b>Raspberry Pi.</b> Take the 64-bit version of Raspberry Pi OS and follow the
             <a href="https://docs.docker.com/engine/install/debian/">Docker instructions for Debian</a>.</p>

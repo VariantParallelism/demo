@@ -255,7 +255,7 @@ function reset() {
   $("b-macs").textContent = Math.round(macs(base));
   compare("size", Math.max(...used.map(mb)), mb(base));
   compare("macs", Math.max(...used.map(macs)), macs(base));
-  $("b-note").textContent = `The base model is the full MobileNetV2 on ${state.external ? "one of the devices" : "one more device"}. It gets the same images, and we alternate which side goes first. Times are medians over the latest 20 images with float32 models, and the time to the answer includes sending the image.` +
+  $("b-note").textContent = `The base model is the full MobileNetV2 on ${state.external ? "one of the devices" : "one more device"}. It gets every image too, and we alternate which side goes first. Times are medians over the latest 20 images with float32 models, and the time to the answer includes sending the image.` +
     (state.dataset === "imagenet" ? " Its weights and its accuracy are those published by Keras." : "");
   $("hint").textContent = live ? "Pictures stay on this machine. The models see the centre square." : "";
   $("place").textContent = state.external ? "Time to the answer includes the network between this machine and your boards." : "All devices are containers on a single machine, so expect other times on edge hardware.";

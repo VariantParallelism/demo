@@ -8,7 +8,7 @@
 # Variant Parallelism live demo
 
 This is the live demo of [variant parallelism](https://variantparallelism.github.io), a method for distributed neural
-network inference on edge and IoT devices. Seven emulated devices classify the same image, each with its own variant of a neural network. One more device
+network inference on edge and IoT devices. Every image goes to seven emulated devices, each with its own variant of a neural network. One more device
 runs the full base model for comparison. The dashboard shows the top k classes of each device, the combined
 prediction, the speedup, and the accuracy. Stop, slow down or restart devices, and see how speed and accuracy
 change while the answers continue.
@@ -86,7 +86,7 @@ By default the devices are containers on a single machine. Latencies then descri
 
 ## Run it on Raspberry Pi and Jetson Nano boards
 
-Up to seven boards can replace the containers. They have to be in the same network as your computer and need Docker on a
+Up to seven boards can replace the containers. They have to share a network with your computer and need Docker on a
 64-bit system (`uname -m` prints `aarch64`).
 
 * **Raspberry Pi:** the 64-bit Raspberry Pi OS with [Docker for Debian](https://docs.docker.com/engine/install/debian/).
