@@ -35,8 +35,8 @@ Then open <http://localhost:8090>. The first start downloads the exported models
 500 CIFAR-10 test images (1.5 MB) from the release of
 [variant-parallelism](https://github.com/VariantParallelism/variant-parallelism), and 303 Food-101 test images
 (33 MB) from the [public dataset](https://huggingface.co/datasets/ethz/food101) on Hugging Face. It checks the
-SHA-256 of everything. The Food-101 images are not ours and are not part of this repository. If they cannot be
-downloaded, the demo starts with CIFAR-10.
+SHA-256 of everything. The Food-101 images belong to their authors, and this repository contains none of them apart
+from those visible in the recording. If they cannot be downloaded, the demo starts with CIFAR-10.
 `docker compose down -v` removes everything again. Use `PORT=9000 docker compose up` for another port. If you
 already have the release files, `VP_RELEASE=/path/to/release docker compose up` reads them from there.
 
