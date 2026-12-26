@@ -49,6 +49,8 @@ HOSTS = DEVICES | {BASELINE: os.environ.get("BASELINE")
                    or (ADDRESSES[:7][-1] if EXTERNAL else BASELINE)}
 LABELS = json.loads((HERE / "labels.json").read_text())
 EXPECTED = json.loads((HERE / "expected.json").read_text())
+# Read once, so that the dashboard still asks for a restart after `git pull`.
+VERSION = json.loads((HERE / "version.json").read_text())["version"]
 
 
 def fetch_release() -> None:
@@ -179,7 +181,7 @@ class Cluster:
             variants = {v["name"]: v
                         for v in info["variants"] + self.baseline_info["variants"]}
         return {
-            "dataset": dataset, "input_size": info["input_size"],
+            "version": VERSION, "dataset": dataset, "input_size": info["input_size"],
             "datasets": {k: v["title"] for k, v in DATASETS.items()},
             "samples": self.sample_count(), "external": EXTERNAL,
             "devices": [{

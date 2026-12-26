@@ -42,6 +42,19 @@
       </div>
     </div>
   </div>
+  <aside class="update" id="update" aria-labelledby="update-title" hidden>
+    <div class="wrap">
+      <div class="update-head">
+        <p role="status"><b id="update-title"></b> <span id="update-text"></span></p>
+        <button id="update-close" type="button">Not now</button>
+      </div>
+      <div class="update-run">
+        <pre><code id="update-command"></code></pre>
+        <button type="button" class="copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+      </div>
+      <p id="update-boards" class="muted" hidden>Before that, run <code>git pull &amp;&amp; docker restart vp-device</code> on every board.</p>
+    </div>
+  </aside>
   <header class="hero" id="top">
     <div class="wrap">
       <div>

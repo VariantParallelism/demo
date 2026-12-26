@@ -30,6 +30,13 @@ p { margin: 0 0 8px; }
 .nav .brand { color: var(--accent-text); font-weight: 700; font-size: 21px; }
 .links { display: flex; gap: 20px; }
 .actions { display: flex; gap: 10px; }
+.update { background: var(--panel); border-bottom: 1px solid var(--accent); padding: 12px 0; font-size: 15px; }
+.update p { margin: 0; }
+.update-head, .update-run { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.update-head button { flex: none; }
+.update-run { justify-content: flex-start; margin: 8px 0; }
+.update-run pre { margin: 0; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.update-run .copy { flex: none; }
 .theme { width: 40px; height: 40px; padding: 0; background: var(--panel); border-radius: 8px; }
 .theme svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .theme.menu, :root[data-theme="light"] .sun, :root:not([data-theme="light"]) .moon { display: none; }

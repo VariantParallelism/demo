@@ -76,6 +76,7 @@ const configure = (name, values) => post(`/api/device/${name}/configure`, JSON.s
 async function refresh() {
   const at = epoch, s = await (await fetch("/api/state")).json();
   if (at !== epoch || switching) return;
+  if (s.version !== state.version) return location.reload();   // the demo was updated
   const changed = s.dataset !== state.dataset;           // from another window
   state = s;
   if (changed) { $("dataset").value = s.dataset; if (s.samples) use(null); return reset(); }
@@ -329,6 +330,39 @@ $("theme").onclick = () => {
   themeLabel();
 };
 
+// ---- update notice -------------------------------------------------------
+const VERSION_URL = "https://raw.githubusercontent.com/VariantParallelism/demo/main/controller/version.json";
+const newer = (a, b) => {
+  const [x, y] = [a, b].map((v) => v.split(".").map(Number));
+  const i = x.findIndex((n, j) => n !== y[j]);
+  return i >= 0 && x[i] > (y[i] ?? -1);
+};
+function updateCommand() {
+  const env = location.port === "8090" || !location.port ? "" : `PORT=${location.port} `;
+  const up = "docker compose up -d --pull always --force-recreate";
+  if (!state.external) return `git pull && ${env}${up}`;
+  const hosts = variants().map((d) => d.host), base = state.devices.find((d) => d.baseline).host;
+  return `git pull && ${env}DEVICES=${hosts.join(",")} BASELINE=${base} ${up} --no-deps dashboard`;
+}
+async function checkUpdate() {
+  let latest, skipped;
+  try {
+    const r = await fetch(VERSION_URL, { cache: "no-cache" });
+    latest = r.ok && (await r.json()).version;
+  } catch (e) { return; }                // offline
+  try { skipped = localStorage.getItem("skip-update"); } catch (e) {}
+  if (!/^\d+(\.\d+)*$/.test(latest) || !newer(latest, state.version) || latest === skipped) return;
+  $("update-title").textContent = "A new version of the demo is available.";
+  $("update-text").textContent = `You run ${state.version} and the latest is ${latest}. To update, run this command in the demo folder. The page reloads when it is done.`;
+  $("update-command").textContent = updateCommand();
+  $("update-boards").hidden = !state.external;
+  $("update-close").onclick = () => {
+    $("update").hidden = true;
+    try { localStorage.setItem("skip-update", latest); } catch (e) {}
+  };
+  $("update").hidden = false;
+}
+
 (async () => {
   themeLabel();
   state = await (await fetch("/api/state")).json();
@@ -342,5 +376,7 @@ $("theme").onclick = () => {
   $("dataset").value = state.dataset;
   reset();
   setInterval(() => refresh().catch(() => {}), 1000);
+  checkUpdate();
+  setInterval(checkUpdate, 3600e3);
   loop();
 })().catch(fail);
