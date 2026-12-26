@@ -5,11 +5,11 @@ const post = async (path, body) => {
   if (!r.ok) throw new Error(data.error);
   return data;
 };
-const WINDOW = 500, BARS = 150;
+const BARS = 150;
 let state, expected, samples, cards = {}, paused = false, epoch = 0;
 let switching = false, working = Promise.resolve();   // a new task waits for the image in progress
 let source = null;                       // the picture or video that is classified
-let next = 0, recent = [], history = [], times = [];
+let next = 0, history = [], times = [];
 
 function fail(e) {
   $("error").textContent = e.message;
@@ -153,14 +153,6 @@ function show(r) {
   if (history.length > BARS) history.shift();
   drawStrip(total);
   const key = used.filter((d) => d.name in r.devices).map((d) => d.variant).join("+");
-  if (r.truth) {
-    recent.push([r.truth === r.label, r.truth === b?.label]);
-    if (recent.length > WINDOW) recent.shift();
-    const share = (i) => `${(100 * recent.filter((x) => x[i]).length / recent.length).toFixed(1)} %`;
-    $("window").textContent = `Correct, last ${recent.length}`;
-    $("o-hits").textContent = share(0);
-    $("b-hits").textContent = share(1);
-  }
   const e = expected[r.dataset][key], base = expected[r.dataset].mobilenetv2;
   const last = used.filter((d) => d.name in r.devices).at(-1), full = state.devices.find((d) => d.baseline);
   const speed = last && expected.speedup[last.variant];           // the ImageNet variants were not timed
@@ -229,17 +221,16 @@ async function loop() {
 // ---- controls -------------------------------------------------------------
 function reset() {
   epoch++;
-  recent = []; history = []; times = []; next = 0;
+  history = []; times = []; next = 0;
   const live = !state.samples;
   $("live").hidden = !live;
   $("rate-box").hidden = live;
-  document.querySelectorAll(".labelled").forEach((e) => { e.hidden = live; });
   Object.assign($("view"), { width: state.input_size, height: state.input_size });
   $("view").classList.toggle("pixels", state.input_size < 64);
   $("label").textContent = "waiting"; $("label").classList.remove("none");
   for (const id of ["detail", "s-note", "a-note"]) $(id).textContent = "";
   for (const id of ["s-value", "a-value"]) $(id).textContent = "-";
-  for (const id of ["label", "answers", "cpu", "ms", "hits"]) for (const who of "ob") {
+  for (const id of ["label", "answers", "cpu", "ms"]) for (const who of "ob") {
     $(`${who}-${id}`).textContent = "-"; $(`${who}-${id}`).className = "";
   }
   const base = state.devices.find((d) => d.baseline), used = variants();
