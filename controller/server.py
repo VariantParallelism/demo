@@ -49,8 +49,31 @@ HOSTS = DEVICES | {BASELINE: os.environ.get("BASELINE")
                    or (ADDRESSES[:7][-1] if EXTERNAL else BASELINE)}
 LABELS = json.loads((HERE / "labels.json").read_text())
 EXPECTED = json.loads((HERE / "expected.json").read_text())
-# Read once, so that the dashboard still asks for a restart after `git pull`.
-VERSION = json.loads((HERE / "version.json").read_text())["version"]
+REPO = Path(os.environ.get("REPO", HERE.parent))
+
+
+def git_commit() -> str | None:
+    """The commit of the clone, or None for a copy without git."""
+    git = REPO / ".git"
+    try:
+        head = (git / "HEAD").read_text().strip()
+        if not head.startswith("ref: "):
+            return head
+        ref = head.removeprefix("ref: ")
+        if (git / ref).is_file():
+            return (git / ref).read_text().strip()
+        for line in (git / "packed-refs").read_text().splitlines():
+            if line.endswith(f" {ref}"):
+                return line.split()[0]
+    except OSError:
+        pass
+    return None
+
+
+# Read once, so that the dashboard still asks for a restart after `git pull`. GitHub writes the
+# commit into commit.txt when it packs the source code of a release.
+CLONE = git_commit()
+COMMIT = CLONE or (HERE / "commit.txt").read_text().strip()
 
 
 def fetch_release() -> None:
@@ -181,7 +204,7 @@ class Cluster:
             variants = {v["name"]: v
                         for v in info["variants"] + self.baseline_info["variants"]}
         return {
-            "version": VERSION, "dataset": dataset, "input_size": info["input_size"],
+            "commit": COMMIT, "clone": bool(CLONE), "dataset": dataset, "input_size": info["input_size"],
             "datasets": {k: v["title"] for k, v in DATASETS.items()},
             "samples": self.sample_count(), "external": EXTERNAL,
             "devices": [{

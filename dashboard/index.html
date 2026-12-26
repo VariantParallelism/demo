@@ -45,10 +45,12 @@
   <aside class="update" id="update" aria-labelledby="update-title" hidden>
     <div class="wrap">
       <div class="update-head">
-        <p role="status"><b id="update-title"></b> <span id="update-text"></span></p>
+        <p role="status"><b id="update-title"></b> Latest: <a id="update-commit"></a>, <span id="update-date"></span>.
+          <span id="update-how">To update, run this command in the demo folder. The page reloads when it is done.</span>
+          <span id="update-zip">To update, <a href="https://github.com/VariantParallelism/demo/archive/refs/heads/main.zip">download the demo again</a>.</span></p>
         <button id="update-close" type="button">Not now</button>
       </div>
-      <div class="update-run">
+      <div class="update-run" id="update-run">
         <pre><code id="update-command"></code></pre>
         <button type="button" class="copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
       </div>

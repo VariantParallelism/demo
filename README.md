@@ -43,8 +43,8 @@ Open <http://localhost:8090>. The first start downloads the models, CIFAR-10 sam
 | `PORT=9000` | another port |
 | `VP_RELEASE=/path` | release files that you already have |
 
-The dashboard tells you when a new version is available and shows the command for the update. For this, your browser reads
-[version.json](controller/version.json) from GitHub once per hour.
+The dashboard tells you when this repository has new commits and shows the command for the update. For this, your browser
+asks GitHub once per hour.
 
 The ImageNet task takes your camera or a picture, which stays on your machine.
 

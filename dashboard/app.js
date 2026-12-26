@@ -76,7 +76,7 @@ const configure = (name, values) => post(`/api/device/${name}/configure`, JSON.s
 async function refresh() {
   const at = epoch, s = await (await fetch("/api/state")).json();
   if (at !== epoch || switching) return;
-  if (s.version !== state.version) return location.reload();   // the demo was updated
+  if (s.commit !== state.commit) return location.reload();   // the demo was updated
   const changed = s.dataset !== state.dataset;           // from another window
   state = s;
   if (changed) { $("dataset").value = s.dataset; if (s.samples) use(null); return reset(); }
@@ -331,12 +331,7 @@ $("theme").onclick = () => {
 };
 
 // ---- update notice -------------------------------------------------------
-const VERSION_URL = "https://raw.githubusercontent.com/VariantParallelism/demo/main/controller/version.json";
-const newer = (a, b) => {
-  const [x, y] = [a, b].map((v) => v.split(".").map(Number));
-  const i = x.findIndex((n, j) => n !== y[j]);
-  return i >= 0 && x[i] > (y[i] ?? -1);
-};
+const REPO = "VariantParallelism/demo";
 function updateCommand() {
   const env = location.port === "8090" || !location.port ? "" : `PORT=${location.port} `;
   const up = "docker compose up -d --pull always --force-recreate";
@@ -345,20 +340,27 @@ function updateCommand() {
   return `git pull && ${env}DEVICES=${hosts.join(",")} BASELINE=${base} ${up} --no-deps dashboard`;
 }
 async function checkUpdate() {
-  let latest, skipped;
+  if (!/^[0-9a-f]{40}$/.test(state.commit)) return;
+  let news, skipped;
   try {
-    const r = await fetch(VERSION_URL, { cache: "no-cache" });
-    latest = r.ok && (await r.json()).version;
+    const r = await fetch(`https://api.github.com/repos/${REPO}/compare/${state.commit}...main`, { cache: "no-cache" });
+    if (!r.ok) return;                   // a commit that is not on GitHub, or too many requests
+    news = await r.json();
   } catch (e) { return; }                // offline
   try { skipped = localStorage.getItem("skip-update"); } catch (e) {}
-  if (!/^\d+(\.\d+)*$/.test(latest) || !newer(latest, state.version) || latest === skipped) return;
-  $("update-title").textContent = "A new version of the demo is available.";
-  $("update-text").textContent = `You run ${state.version} and the latest is ${latest}. To update, run this command in the demo folder. The page reloads when it is done.`;
+  const latest = news.commits?.at(-1);
+  if (!news.ahead_by || !latest || latest.sha === skipped) { $("update").hidden = true; return; }
+  $("update-title").textContent = news.ahead_by === 1 ? "The demo has a new commit." : `The demo has ${news.ahead_by} new commits.`;
+  $("update-commit").textContent = latest.commit.message.split("\n")[0];
+  $("update-commit").href = `https://github.com/${REPO}/commit/${latest.sha}`;
+  $("update-date").textContent = new Date(latest.commit.committer.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   $("update-command").textContent = updateCommand();
-  $("update-boards").hidden = !state.external;
+  $("update-how").hidden = $("update-run").hidden = !state.clone;
+  $("update-zip").hidden = state.clone;
+  $("update-boards").hidden = !state.external || !state.clone;
   $("update-close").onclick = () => {
     $("update").hidden = true;
-    try { localStorage.setItem("skip-update", latest); } catch (e) {}
+    try { localStorage.setItem("skip-update", latest.sha); } catch (e) {}
   };
   $("update").hidden = false;
 }

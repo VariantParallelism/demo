@@ -25,6 +25,7 @@ services:
     init: true
     environment:
       DASHBOARD: /app/dashboard
+      REPO: /repo
       DEVICES: ${DEVICES:-}      # addresses of real devices, see README.md
       BASELINE: ${BASELINE:-}
       PUBLIC_PORT: ${PORT:-8090}
@@ -32,6 +33,7 @@ services:
     volumes:
       - ./controller:/app/controller:ro
       - ./dashboard:/app/dashboard:ro
+      - .:/repo:ro               # to read the current commit for the update notice
       - ${VP_RELEASE:-./release}:/release:ro   # optional: release files that are already here
       - models:/models
     ports: ["127.0.0.1:${PORT:-8090}:8090"]
