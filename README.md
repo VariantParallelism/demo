@@ -1,3 +1,5 @@
+<p align="center"><a href="https://variantparallelism.github.io"><img src="dashboard/favicon.svg" width="96" alt="Variant Parallelism"></a></p>
+
 <p align="center">
   <a href="https://variantparallelism.github.io"><img src="https://img.shields.io/badge/Project%20page-variantparallelism.github.io-00776a" alt="Project page"></a>
   <a href="https://github.com/VariantParallelism/variant-parallelism"><img src="https://img.shields.io/badge/Code-variant--parallelism-00776a" alt="Code"></a>
