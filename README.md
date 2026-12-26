@@ -6,7 +6,7 @@
   <br>
   <a href="https://github.com/VariantParallelism/variant-parallelism/blob/main/ARTIFACT.md"><img src="https://img.shields.io/badge/Artifact-available-1C39BB" alt="Artifact available"></a>
   <a href="https://github.com/VariantParallelism/variant-parallelism/blob/main/ARTIFACT.md"><img src="https://img.shields.io/badge/Artifact-functional-CC3333" alt="Artifact functional"></a>
-  <a href="https://github.com/VariantParallelism/variant-parallelism/blob/main/ARTIFACT.md"><img src="https://img.shields.io/badge/VP%20results-reproduced%20by%20us-CA910D" alt="VP results reproduced by us"></a>
+  <a href="https://github.com/VariantParallelism/variant-parallelism/blob/main/ARTIFACT.md"><img src="https://img.shields.io/badge/VP%20results-reproduced-CA910D" alt="VP results reproduced"></a>
 </p>
 
 # Variant Parallelism live demo
