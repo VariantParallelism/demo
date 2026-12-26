@@ -166,7 +166,7 @@
         <li class="panel">
           <h3>Start a worker on every board</h3>
           <button type="button" class="copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
-          <pre><code>git clone https://github.com/VariantParallelism/demo
+          <pre><code>git clone --depth 1 https://github.com/VariantParallelism/demo
 cd demo
 docker run -d --name vp-device \
   --restart unless-stopped --network host \
@@ -180,7 +180,7 @@ docker run -d --name vp-device \
         <li class="panel">
           <h3>Start the dashboard on your computer</h3>
           <button type="button" class="copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
-          <pre><code>git clone https://github.com/VariantParallelism/demo
+          <pre><code>git clone --depth 1 https://github.com/VariantParallelism/demo
 cd demo
 export DEVICES=192.168.1.11,192.168.1.12
 docker compose up --no-deps dashboard</code></pre>
