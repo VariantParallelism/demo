@@ -292,15 +292,5 @@
 "vim2+vim3+vim4+vim5+vim6+vim7": 69.49,
 "vim1+vim2+vim3+vim4+vim5+vim6+vim7": 69.52,
 "mobilenetv2": 71.3
-},
-"speedup": {
-"v1": 12.8,
-"v2": 8.3,
-"v3": 5.8,
-"v4": 4.1,
-"v5": 3.1,
-"v6": 2.4,
-"v7": 1.6,
-"mobilenetv2": 1.0
 }
 }

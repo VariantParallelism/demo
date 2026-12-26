@@ -30,7 +30,7 @@ git clone https://github.com/VariantParallelism/demo && cd demo
 docker compose up
 ```
 
-Then open <http://localhost:8090>. The first start downloads the exported models (62 MB) and
+Then open <http://localhost:8090>. The first start downloads the exported models (119 MB) and
 500 CIFAR-10 test images (1.5 MB) from the release of
 [variant-parallelism](https://github.com/VariantParallelism/variant-parallelism), and 303 Food-101 test images
 (33 MB) from the [public dataset](https://huggingface.co/datasets/ethz/food101) on Hugging Face. It checks the
@@ -63,19 +63,20 @@ Pictures stay on your machine. Browsers allow the camera on `localhost` only, un
 | folder | content |
 |---|---|
 | `device/` | the worker from `variant-parallelism`, with a control port for the dashboard |
-| `controller/` | web server around `Requester` from `variant-parallelism`, plus class names, measured accuracies and speedups |
+| `controller/` | web server around `Requester` from `variant-parallelism`, plus class names and measured accuracies |
 | `dashboard/` | static page |
-| `tools/make_expected.py` | copies the measured accuracies and speedups from the results of the main repository |
+| `tools/make_expected.py` | copies the measured accuracies from the results of the main repository |
 | `tools/make_food101_index.py` | finds the positions of the Food-101 test images in the public dataset |
-| `tools/export_baselines.py` | exports the base models for CIFAR-10 and ImageNet |
+| `tools/export_float32.py` | exports the models that the release of the main repository does not contain |
 
 All containers use the image `ghcr.io/variantparallelism/node`. Protocol, compression and aggregation come from
 it; nothing of them is reimplemented here.
 
 The base model is MobileNetV2. For ImageNet we use the weights that
-[Keras](https://keras.io/api/applications/) publishes, and the accuracy given there. The speedup is the one we
-measured on one CPU core with the Food-101 models. ImageNet variants were not timed, so the dashboard compares
-their number of operations.
+[Keras](https://keras.io/api/applications/) publishes, and the accuracy given there. All models use float32, as in
+our benchmark. The speedup compares the median time to the answer of the variants and of the base model, for the
+latest 20 images on your machine. The two take turns in going first, so that neither profits from a processor that
+the other one has woken up.
 
 The devices are containers on a single machine. Latencies therefore describe that machine, not an edge device. To
 use real devices, see

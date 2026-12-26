@@ -9,7 +9,7 @@ const BARS = 150;
 let state, expected, samples, cards = {}, paused = false, epoch = 0;
 let switching = false, working = Promise.resolve();   // a new task waits for the image in progress
 let source = null;                       // the picture or video that is classified
-let next = 0, history = [], times = [];
+let next = 0, history = [], ours = [], theirs = [], lastKey = "";
 
 function fail(e) {
   $("error").textContent = e.message;
@@ -17,14 +17,19 @@ function fail(e) {
   clearTimeout(fail.timer);
   fail.timer = setTimeout(() => { $("error").hidden = true; }, 5000);
 }
-const median = (values) => {              // of the latest images that got an answer
-  const v = values.filter((x) => x !== null).sort((a, b) => a - b);
+const keep = (list, value) => { list.push(value); if (list.length > 20) list.shift(); };
+const median = (list, i) => {
+  const v = list.map((x) => x[i]).sort((a, b) => a - b);
   return v.length ? v[v.length >> 1] : null;
 };
 const compare = (row, ours, base) => {   // the better one is bold, and lower is better
   const known = ours !== null && base !== null;
   $(`o-${row}`).classList.toggle("best", known ? ours < base : ours !== null);
   $(`b-${row}`).classList.toggle("best", known ? base < ours : base !== null);
+};
+const label = (button, icon, text) => {  // of a button with an icon
+  button.querySelector("use").setAttribute("href", `#i-${icon}`);
+  button.querySelector("span").textContent = text;
 };
 const variants = () => state.devices.filter((d) => !d.baseline);
 const el = (tag, cls, text) => {
@@ -47,7 +52,8 @@ function buildCards() {
     const model = el("p", "muted", `${(d.bytes / 1e6).toFixed(2)} MB, ${Math.round(d.macs / 1e6)} M operations`);
     c.delay = slider("Delay", 1000, 10, (v) => `${v} ms`, (v) => configure(d.name, { delay_ms: v }));
     c.loss = slider("Loss", 100, 5, (v) => `${v} %`, (v) => configure(d.name, { drop_rate: v / 100 }));
-    c.button = el("button", "", "Stop");
+    c.button = el("button");
+    c.button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg><span>Stop</span>';
     c.button.onclick = () => device(d.name, c.running ? "stop" : "start");
     card.append(head, model, c.ms, c.votes, c.delay.box, c.loss.box, c.button);
     $("cards").append(card);
@@ -79,7 +85,7 @@ async function refresh() {
     c.online = d.online;
     c.running = !!d.control?.running;
     c.button.disabled = !d.control;
-    c.button.textContent = !d.control ? "Container is down" : c.running ? "Stop" : "Restart";
+    label(c.button, ...(!d.control ? ["off", "Container is down"] : c.running ? ["stop", "Stop"] : ["restart", "Restart"]));
     if (d.control) { c.delay.set(d.control.delay_ms); c.loss.set(Math.round(d.control.drop_rate * 100)); }
     if (!d.online) { mark(c, "down", c.running ? "connecting" : "stopped"); c.ms.textContent = "-"; }
     c.card.classList.toggle("off", !d.online);
@@ -139,9 +145,11 @@ function show(r) {
   verdict("b-label", b?.label);
   $("o-answers").textContent = `${answered.length} of ${total}`;
   $("b-answers").textContent = `${b ? 1 : 0} of 1`;
-  times.push([answered.length ? Math.max(...answered.map((d) => r.devices[d].ms)) : null, b?.ms ?? null, r.label === null ? null : r.latency_ms, b?.latency_ms ?? null]);
-  if (times.length > 20) times.shift();
-  const ms = [0, 1, 2, 3].map((i) => median(times.map((t) => t[i])));
+  const key = used.filter((d) => d.name in r.devices).map((d) => d.variant).join("+");
+  if (key !== lastKey) { ours = []; lastKey = key; }          // other devices, other times
+  if (key) keep(ours, [Math.max(...answered.map((d) => r.devices[d].ms)), r.latency_ms]);
+  if (b) keep(theirs, [b.ms, b.latency_ms]);
+  const ms = [median(ours, 0), b ? median(theirs, 0) : null, median(ours, 1), b ? median(theirs, 1) : null];
   ["o-cpu", "b-cpu", "o-ms", "b-ms"].forEach((id, i) => { $(id).textContent = ms[i] === null ? "-" : `${ms[i].toFixed(1)} ms`; });
   compare("cpu", ms[0], ms[1]);
   compare("ms", ms[2], ms[3]);
@@ -160,14 +168,11 @@ function show(r) {
   history.push(answered.length);
   if (history.length > BARS) history.shift();
   drawStrip(total);
-  const key = used.filter((d) => d.name in r.devices).map((d) => d.variant).join("+");
   const e = expected[r.dataset][key], base = expected[r.dataset].mobilenetv2;
-  const last = used.filter((d) => d.name in r.devices).at(-1), full = state.devices.find((d) => d.baseline);
-  const speed = last && expected.speedup[last.variant];           // the ImageNet variants were not timed
-  $("s-name").textContent = speed || !last ? "Speedup over the base model" : "Less computation than the base model";
-  $("s-value").textContent = !last ? "-" : `${(speed ?? full.macs / last.macs).toFixed(1)}×`;
+  const base_ms = median(theirs, 1);
   const late = used.some((d) => cards[d.name]?.online && !(d.name in r.devices));
-  $("s-note").textContent = late && last ? "computing time only, a late device holds up the answer" : last ? `set by ${last.variant.replace(/^v(im)?/, "V$1")}, the slowest device` : "";
+  $("s-value").textContent = key && base_ms ? `${(base_ms / ms[2]).toFixed(1)}×` : "-";
+  $("s-note").textContent = !key ? "" : late ? "a late device holds up the answer" : base_ms ? `${ms[2].toFixed(1)} ms instead of ${base_ms.toFixed(1)} ms` : "";
   $("a-value").textContent = e === undefined ? "-" : `${e.toFixed(1)} %`;
   $("a-note").textContent = `base model ${base.toFixed(1)} %`;
 }
@@ -229,7 +234,7 @@ async function loop() {
 // ---- controls -------------------------------------------------------------
 function reset() {
   epoch++;
-  history = []; times = []; next = 0;
+  history = []; ours = []; theirs = []; lastKey = ""; next = 0;
   const live = !state.samples;
   $("live").hidden = !live;
   $("rate-box").hidden = live;
@@ -250,8 +255,7 @@ function reset() {
   $("b-macs").textContent = Math.round(macs(base));
   compare("size", Math.max(...used.map(mb)), mb(base));
   compare("macs", Math.max(...used.map(macs)), macs(base));
-  $("b-note").textContent = `The base model is the full MobileNetV2 on one more device. It sees the same images, and the two take turns in going first. The time to the answer includes sending the image to the devices. Times are medians of the latest 20 images on this machine.` +
-    (state.dataset === "imagenet" ? "" : " We measured the speedup on one CPU core with the Food-101 models.") +
+  $("b-note").textContent = `The base model is the full MobileNetV2 on one more device. It sees the same images, and the two take turns in going first. The time to the answer includes sending the image to the devices. Times are medians of the latest 20 images on this machine, with float32 models.` +
     (state.dataset === "imagenet" ? " Its weights and its accuracy are those published by Keras." : "");
   $("hint").textContent = live
     ? "Pictures stay on this machine. The models see the centre square."
@@ -289,7 +293,7 @@ $("file").onchange = async (e) => {
   e.target.value = "";
   if (file) try { use(await createImageBitmap(file)); } catch { fail(new Error("This file is not a picture.")); }
 };
-$("pause").onclick = () => { paused = !paused; $("pause").textContent = paused ? "Continue" : "Pause"; };
+$("pause").onclick = () => { paused = !paused; label($("pause"), ...(paused ? ["play", "Continue"] : ["pause", "Pause"])); };
 $("random").onclick = () => {
   const up = variants().filter((d) => d.control?.running);
   if (up.length) device(up[Math.floor(Math.random() * up.length)].name, "stop");
@@ -305,11 +309,18 @@ $("all").onclick = async () => {
 };
 for (const b of document.querySelectorAll(".copy")) {
   b.onclick = async () => {
-    try { await navigator.clipboard.writeText(b.nextElementSibling.textContent); b.textContent = "Copied"; } catch (e) { b.textContent = "Not possible"; }
-    setTimeout(() => { b.textContent = "Copy BibTeX"; }, 1500);
+    try { await navigator.clipboard.writeText(b.nextElementSibling.textContent); label(b, "check", "Copied"); } catch (e) { label(b, "copy", "Not possible"); }
+    setTimeout(() => { label(b, "copy", "Copy BibTeX"); }, 1500);
   };
 }
-const themeLabel = () => { $("theme").textContent = document.documentElement.dataset.theme === "light" ? "Dark mode" : "Light mode"; };
+const themeLabel = () => $("theme").setAttribute("aria-label", document.documentElement.dataset.theme === "light" ? "Switch to dark mode" : "Switch to light mode");
+const setMenu = (open) => {
+  $("topbar").classList.toggle("open", open);
+  $("menu").setAttribute("aria-expanded", open);
+  $("menu").setAttribute("aria-label", open ? "Close the menu" : "Open the menu");
+};
+$("menu").onclick = () => setMenu(!$("topbar").classList.contains("open"));
+$("nav-links").onclick = () => setMenu(false);
 $("theme").onclick = () => {
   const t = document.documentElement.dataset.theme === "light" ? "dark" : "light";
   document.documentElement.dataset.theme = t;

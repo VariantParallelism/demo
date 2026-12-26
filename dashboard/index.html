@@ -9,39 +9,59 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <div class="title">
-      <h1><a href="https://variantparallelism.github.io">Variant Parallelism</a></h1>
-      <p class="lead">Fast distributed inference that keeps answering when devices fail</p>
-      <p class="authors"><span>VP paper</span> <b>Navidreza Asadi</b>, Maziar Goudarzi<br>
-        <span>VIP paper</span> <b>Navidreza Asadi</b>, Sagnik Dutta, Wolfgang Kellerer</p>
+  <svg hidden aria-hidden="true"><symbol id="i-paper" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/></symbol><symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-6h4v6"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></symbol><symbol id="i-restart" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></symbol><symbol id="i-random" viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M18 14l3 3-3 3M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></symbol><symbol id="i-picture" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 5M15.5 9.5h.01"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l6 6L20 6"/></symbol><symbol id="i-off" viewBox="0 0 24 24"><path d="M12 3v8M6.5 6.5a8 8 0 1 0 11 0"/></symbol><symbol id="i-demo" viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></symbol></svg>
+  <div class="topbar" id="topbar">
+    <div class="wrap bar">
+      <nav class="nav" aria-label="Sections">
+        <a class="brand" href="#top">Variant Parallelism</a>
+        <div class="links" id="nav-links">
+          <a href="#try">Try it</a><a href="#compare">Compare</a><a href="#devices">Devices</a><a href="#cite">Cite</a><a href="https://variantparallelism.github.io">Project page</a>
+        </div>
+      </nav>
+      <div class="actions">
+        <button id="menu" class="theme menu" type="button" aria-label="Open the menu" aria-expanded="false" aria-controls="nav-links">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <button id="theme" class="theme" type="button" aria-label="Switch to light mode">
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        </button>
+      </div>
     </div>
-    <nav aria-label="Links">
-      <a class="button primary" href="https://doi.org/10.1109/JIOT.2023.3285877">VP paper, IEEE Internet of Things Journal 2024</a>
-      <a class="button primary" href="https://doi.org/10.1109/GCWkshps68340.2025.11590858">VIP paper, Globecom 2025</a>
-      <a class="button" href="https://variantparallelism.github.io">Project page</a>
-      <a class="button" href="https://github.com/VariantParallelism/variant-parallelism">Code and artifact</a>
-      <a class="button" href="https://github.com/VariantParallelism/demo">Demo code</a>
-      <a class="button" href="#cite">Cite</a>
-      <button id="theme">Light mode</button>
-    </nav>
+  </div>
+  <header class="hero" id="top">
+    <div class="wrap">
+      <div>
+        <h1>Variant Parallelism</h1>
+        <p class="lead">Fast distributed inference that keeps answering when devices fail</p>
+        <p class="authors"><span>VP paper</span> <b>Navidreza Asadi</b>, Maziar Goudarzi<br>
+          <span>VIP paper</span> <b>Navidreza Asadi</b>, Sagnik Dutta, Wolfgang Kellerer</p>
+      </div>
+      <p class="buttons">
+        <a class="button primary" href="https://doi.org/10.1109/JIOT.2023.3285877"><svg class="icon" aria-hidden="true"><use href="#i-paper"/></svg>VP paper, IEEE Internet of Things Journal 2024</a>
+        <a class="button primary" href="https://doi.org/10.1109/GCWkshps68340.2025.11590858"><svg class="icon" aria-hidden="true"><use href="#i-paper"/></svg>VIP paper, Globecom 2025</a>
+        <a class="button" href="https://variantparallelism.github.io"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>Project page</a>
+        <a class="button" href="https://github.com/VariantParallelism/variant-parallelism"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg>Code and artifact</a>
+        <a class="button" href="https://github.com/VariantParallelism/demo"><svg class="icon" aria-hidden="true"><use href="#i-demo"/></svg>Demo code</a>
+      </p>
+    </div>
   </header>
-  <main>
+  <main class="wrap" id="try">
     <div class="controls">
       <label>Task <select id="dataset" aria-label="Task"></select></label>
       <label id="rate-box">Rate <select id="rate"><option value="1">1 per second</option><option value="2" selected>2 per second</option><option value="10">10 per second</option><option value="0">as fast as possible</option></select></label>
       <label>Deadline <select id="deadline"><option>50</option><option>100</option><option selected>200</option><option>500</option><option>1000</option></select> ms</label>
-      <button id="pause">Pause</button>
+      <button id="pause"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></button>
       <span class="grow"></span>
-      <button id="random">Stop a random device</button><button id="all">Restart all</button>
+      <button id="random"><svg class="icon" aria-hidden="true"><use href="#i-random"/></svg><span>Stop a random device</span></button><button id="all"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg><span>Restart all</span></button>
     </div>
     <section class="top">
       <div class="panel input">
         <h2>Input</h2>
         <div class="stage"><canvas id="view" width="32" height="32"></canvas><video id="video" playsinline muted hidden></video></div>
         <div id="live" class="row" hidden>
-          <button id="camera">Use the camera</button>
-          <button id="open">Open a picture</button><input id="file" type="file" accept="image/*" hidden>
+          <button id="camera"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span>Use the camera</span></button>
+          <button id="open"><svg class="icon" aria-hidden="true"><use href="#i-picture"/></svg><span>Open a picture</span></button><input id="file" type="file" accept="image/*" hidden>
         </div>
         <p id="hint" class="muted"></p>
       </div>
@@ -50,14 +70,14 @@
         <p id="label" class="label" aria-live="off">waiting</p>
         <p id="detail" class="muted"></p>
         <div class="tiles">
-          <div><span id="s-name">Speedup over the base model</span><b id="s-value">-</b><span id="s-note"></span></div>
+          <div><span>Speedup, time to the answer</span><b id="s-value">-</b><span id="s-note"></span></div>
           <div><span>Accuracy, full test set</span><b id="a-value">-</b><span id="a-note"></span></div>
         </div>
         <h3>Answers per image</h3>
         <canvas id="strip" height="84" role="img" aria-label="Number of devices that answered for the latest images"></canvas>
         <p class="legend muted"><i class="k ok"></i>devices that answered <i class="k no"></i>no answer at all</p>
       </div>
-      <div class="panel compare">
+      <div class="panel compare" id="compare">
         <h2>Comparison with the base model</h2>
         <table>
           <thead><tr><td></td><th scope="col" class="ours">Variants</th><th scope="col" class="base">Base model</th></tr></thead>
@@ -73,7 +93,7 @@
         <p id="b-note" class="muted"></p>
       </div>
     </section>
-    <section>
+    <section id="devices">
       <h2>Devices</h2>
       <div id="cards" class="cards"></div>
       <p class="muted foot">The devices are containers on a single machine, so their times are those of this machine and not of an edge device.</p>
@@ -85,7 +105,7 @@
           <p>Navidreza Asadi and Maziar Goudarzi, <a href="https://doi.org/10.1109/JIOT.2023.3285877">Variant Parallelism:
             Lightweight Deep Convolutional Models for Distributed Inference on IoT Devices</a>,
             IEEE Internet of Things Journal, 2024.</p>
-          <button type="button" class="copy">Copy BibTeX</button>
+          <button type="button" class="copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy BibTeX</span></button>
           <pre><code>@article{asadi2024variant,
   author  = {Asadi, Navidreza and Goudarzi, Maziar},
   title   = {Variant Parallelism: Lightweight Deep Convolutional Models for
@@ -102,7 +122,7 @@
           <p>Navidreza Asadi, Sagnik Dutta, and Wolfgang Kellerer, <a href="https://doi.org/10.1109/GCWkshps68340.2025.11590858">Variant
             Generation and Diversity Strategies for Enhanced Variant Parallelism in Edge AI</a>,
             IEEE Globecom Workshops, 2025.</p>
-          <button type="button" class="copy">Copy BibTeX</button>
+          <button type="button" class="copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy BibTeX</span></button>
           <pre><code>@inproceedings{asadi2025vip,
   author    = {Asadi, Navidreza and Dutta, Sagnik and Kellerer, Wolfgang},
   title     = {Variant Generation and Diversity Strategies for Enhanced Variant

@@ -29,7 +29,7 @@ URL = os.environ.get("RELEASE_URL", "https://github.com/VariantParallelism/varia
                      "/releases/download/v0.1.0")
 FILES = {
     "vp-tflite.tar.gz": "ab86035b5b9fabb6cc5103aa4ac9de0682d966a948c39093c65703e3ac2f94c3",
-    "vp-baselines-tflite.tar.gz": "e41897aaa5a81f91e712d6e6369a8ee22374c7ddad55c22b83ea2d10e010d983",
+    "vp-demo-float32.tar.gz": "fbe8151de08b2e511ffd4641ad956056e2fdd75d8c239edfe474a22ed1c8b7f8",
     "samples-cifar10.npz": "309668cc13ca599ae256ad4fb2a2a23e9f7ade1ffa3bcee0d8ed8d6f10c1c014",
 }
 DATASETS = {
@@ -81,7 +81,7 @@ def fetch_food101() -> bool:
 
 
 def load(run: str, hosts: list[str]) -> tuple[Requester, dict]:
-    manifest = MODELS / run / "tflite-dynamic" / "manifest.json"
+    manifest = MODELS / run / "tflite-float32" / "manifest.json"
     info = json.loads(manifest.read_text())
     nodes = [{"host": host, "variant": v["name"]}
              for host, v in zip(hosts, info["variants"], strict=False)]
