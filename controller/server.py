@@ -26,7 +26,7 @@ DASHBOARD = Path(os.environ.get("DASHBOARD", HERE.parent / "dashboard")).resolve
 MODELS = Path(os.environ.get("MODELS", "/models"))
 LOCAL = Path(os.environ.get("LOCAL_RELEASE", "/release"))
 URL = os.environ.get("RELEASE_URL", "https://github.com/VariantParallelism/variant-parallelism"
-                     "/releases/download/v0.1.0")
+                     "/releases/download/v1.0")
 FILES = {
     "vp-tflite.tar.gz": "ab86035b5b9fabb6cc5103aa4ac9de0682d966a948c39093c65703e3ac2f94c3",
     "vp-demo-float32.tar.gz": "fbe8151de08b2e511ffd4641ad956056e2fdd75d8c239edfe474a22ed1c8b7f8",
