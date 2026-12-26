@@ -86,14 +86,13 @@ By default the devices are containers on a single machine. Latencies then descri
 
 ## Run it on Raspberry Pi and Jetson Nano boards
 
-You need one to seven boards in the same network as your computer, each with a 64-bit system (`uname -m` prints
-`aarch64`) and Docker.
+Up to seven boards can replace the containers. They have to be in the same network as your computer and need Docker on a
+64-bit system (`uname -m` prints `aarch64`).
 
 * **Raspberry Pi:** the 64-bit Raspberry Pi OS with [Docker for Debian](https://docs.docker.com/engine/install/debian/).
-* **Jetson Nano:** the system from NVIDIA. Update Docker if it is older than 20.10.10, because its default seccomp
-  profile stops Python in our container from starting threads. If you cannot update it, add
-  `--security-opt seccomp=unconfined` to `docker run`, which also removes a layer of protection. The worker computes
-  on the CPU and does not use the GPU.
+* **Jetson Nano:** NVIDIA's system image, with Docker 20.10.10 or later. The default seccomp profile of older versions
+  stops Python in our container from starting threads. If an update is not possible, `docker run` needs
+  `--security-opt seccomp=unconfined`, at the price of one layer of protection. For now we use the CPU, not the GPU.
 
 On every board:
 
@@ -104,7 +103,7 @@ docker run -d --name vp-device --restart unless-stopped \
   ghcr.io/variantparallelism/node:latest /device/device.py
 ```
 
-On your computer, with the addresses of your boards and the slowest one first:
+On your computer, with the addresses of your boards from the slowest to the fastest:
 
 ```bash
 git clone https://github.com/VariantParallelism/demo && cd demo
@@ -112,13 +111,14 @@ export DEVICES=192.168.1.11,192.168.1.12,192.168.1.13
 docker compose up --no-deps dashboard
 ```
 
-The first address gets the smallest variant. The base model runs on the last board, unless `BASELINE` names another
-address. With fewer boards than variants, the largest variants are left out. Choose a longer deadline in the
-dashboard if the boards need more time. `docker rm -f vp-device` removes a worker again.
+Variants are handed out from small to large, and if there are fewer boards than variants, the largest ones are left out.
+The last board also runs the base model, unless you set `BASELINE` to the address of a spare one. Older boards may miss
+the deadline of 200 ms, in which case a longer one can be set in the dashboard. To remove a worker, run
+`docker rm -f vp-device`.
 
-The worker listens on the ports 7700 and 7701 without a password or encryption, so use a network that you trust. We
-tested this setup with containers that have their own network addresses, not yet with physical boards. For your own
-application, see
+There is no password or encryption on the two ports of the worker (7700 and 7701), so keep this to a network you trust.
+So far we have tested the setup with containers that have their own network addresses, not with physical boards. If you want
+to use the runtime in your own application, see
 [docs/devices.md](https://github.com/VariantParallelism/variant-parallelism/blob/main/docs/devices.md).
 
 ## Citation

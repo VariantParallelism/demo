@@ -255,10 +255,10 @@ function reset() {
   $("b-macs").textContent = Math.round(macs(base));
   compare("size", Math.max(...used.map(mb)), mb(base));
   compare("macs", Math.max(...used.map(macs)), macs(base));
-  $("b-note").textContent = `The base model is the full MobileNetV2 on ${state.external ? "one of the devices" : "one more device"}. It sees the same images, and the two take turns in going first. The time to the answer includes sending the image to the devices. Times are medians of the latest 20 images, with float32 models.` +
+  $("b-note").textContent = `The base model is the full MobileNetV2 on ${state.external ? "one of the devices" : "one more device"}. It gets the same images, and we alternate which side goes first. Times are medians over the latest 20 images with float32 models, and the time to the answer includes sending the image.` +
     (state.dataset === "imagenet" ? " Its weights and its accuracy are those published by Keras." : "");
   $("hint").textContent = live ? "Pictures stay on this machine. The models see the centre square." : "";
-  $("place").textContent = state.external ? "The devices are real ones in your network. The times include the network between them and this machine." : "The devices are containers on a single machine, so their times are those of this machine and not of an edge device.";
+  $("place").textContent = state.external ? "Time to the answer includes the network between this machine and your boards." : "All devices are containers on a single machine, so expect other times on edge hardware.";
   buildCards();
   refresh();
 }

@@ -150,20 +150,18 @@
     </section>
     <section id="deploy">
       <h2>Run it on your own devices</h2>
-      <p class="intro">The same demo runs on edge devices such as Raspberry Pi and Jetson Nano boards. Each
-        board starts a small worker without a model. This dashboard runs on your computer and sends
-        every board its variant over the network.</p>
+      <p class="intro">If you have a few Raspberry Pis or Jetson Nanos at hand, you can replace the containers with them. You only
+        start a worker on the boards, since the models are sent from your computer when the dashboard connects.</p>
       <ol class="steps">
         <li class="panel">
           <h3>Prepare the boards</h3>
-          <p>Use one to seven boards in the same network as your computer. Each one needs a 64-bit
-            system and Docker. The command <code>uname -m</code> has to print <code>aarch64</code>.</p>
-          <p><b>Raspberry Pi.</b> Install the 64-bit Raspberry Pi OS, then
-            <a href="https://docs.docker.com/engine/install/debian/">Docker for Debian</a>.</p>
-          <p><b>Jetson Nano.</b> The system from NVIDIA already is 64-bit. Check
-            <code>docker version</code> and update Docker if it is older than 20.10.10, because Python
-            cannot start threads in our container with older versions. The worker computes on the CPU
-            and does not use the GPU.</p>
+          <p>Up to seven boards can take part, and they have to be in the same network as your computer. They need Docker and a
+            64-bit system, where <code>uname -m</code> prints <code>aarch64</code>.</p>
+          <p><b>Raspberry Pi.</b> Take the 64-bit version of Raspberry Pi OS and follow the
+            <a href="https://docs.docker.com/engine/install/debian/">Docker instructions for Debian</a>.</p>
+          <p><b>Jetson Nano.</b> NVIDIA's system image is already 64-bit, but its Docker may be too old. Before version 20.10.10, Python
+            fails to start threads in our container, so update it if <code>docker version</code> shows less than
+            that. For now we use the CPU of the Jetson, not its GPU.</p>
         </li>
         <li class="panel">
           <h3>Start a worker on every board</h3>
@@ -176,8 +174,8 @@ docker run -d --name vp-device \
   --entrypoint python \
   ghcr.io/variantparallelism/node:latest \
   /device/device.py</code></pre>
-          <p>The worker listens on the ports 7700 and 7701. Find the address of the board with
-            <code>hostname -I</code>.</p>
+          <p>Note the address that <code>hostname -I</code> prints, as you need it in the next step. If the board has a
+            firewall, open the ports 7700 and 7701.</p>
         </li>
         <li class="panel">
           <h3>Start the dashboard on your computer</h3>
@@ -186,16 +184,17 @@ docker run -d --name vp-device \
 cd demo
 export DEVICES=192.168.1.11,192.168.1.12,192.168.1.13
 docker compose up --no-deps dashboard</code></pre>
-          <p>Replace the addresses with yours, and put the slowest board first because it gets the
-            smallest variant. The base model runs on the last board. Set <code>BASELINE</code> to
-            another address to give it a board of its own.</p>
-          <p>Then open <a href="http://localhost:8090">localhost:8090</a>. If the boards need more time,
-            choose a longer deadline at the top of the page.</p>
+          <p>List your own addresses here, from the slowest board to the fastest, because the variants are handed out from
+            small to large. The last board also runs the base model for the comparison, unless you set
+            <code>BASELINE</code> to the address of a spare one.</p>
+          <p>The dashboard is at <a href="http://localhost:8090">localhost:8090</a> as before. Older boards may miss the
+            200 ms deadline at first, and a longer one can be set at the top of the page.</p>
         </li>
       </ol>
-      <p class="muted foot">Use a network that you trust. The images travel unencrypted, and everyone in this
-        network can reach the workers. To build your own application, continue with the
-        <a href="https://github.com/VariantParallelism/variant-parallelism/blob/main/docs/devices.md">guide for real devices</a>.</p>
+      <p class="muted foot">Images are sent without encryption and the workers accept anyone who can reach them, so please keep this to a
+        network you trust. Our <a href="https://github.com/VariantParallelism/variant-parallelism/blob/main/docs/devices.md">guide for real devices</a>
+        explains how to use the runtime in your own application. So far we
+        have tried these steps with containers that have their own network addresses, not on physical boards.</p>
     </section>
   </main>
   <footer class="footbar">
