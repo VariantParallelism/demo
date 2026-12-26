@@ -60,21 +60,21 @@
     </div>
   </header>
   <main class="wrap" id="try">
-    <div class="controls">
-      <label>Task <select id="dataset" aria-label="Task"></select></label>
-      <label id="rate-box">Rate <select id="rate"><option value="1">1 per second</option><option value="2" selected>2 per second</option><option value="10">10 per second</option><option value="0">as fast as possible</option></select></label>
-      <label>Deadline <select id="deadline"><option>50</option><option>100</option><option selected>200</option><option>500</option><option>1000</option></select> ms</label>
-      <button id="pause"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></button>
-      <span class="grow"></span>
-      <button id="random"><svg class="icon" aria-hidden="true"><use href="#i-random"/></svg><span>Stop a random device</span></button><button id="all"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg><span>Restart all</span></button>
-    </div>
     <section class="top">
       <div class="panel input">
         <h2>Input</h2>
+        <div class="controls">
+          <label>Task <select id="dataset" aria-label="Task"></select></label>
+          <label id="rate-box">Rate <select id="rate"><option value="1">1 per second</option><option value="2" selected>2 per second</option><option value="10">10 per second</option><option value="0">as fast as possible</option></select></label>
+          <label>Deadline <select id="deadline"><option value="50">50 ms</option><option value="100">100 ms</option><option value="200" selected>200 ms</option><option value="500">500 ms</option><option value="1000">1000 ms</option></select></label>
+          <button id="pause"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span>Pause</span></button>
+          <button id="random"><svg class="icon" aria-hidden="true"><use href="#i-random"/></svg><span>Stop a random device</span></button>
+          <button id="all"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg><span>Restart all</span></button>
+        </div>
         <div class="stage"><canvas id="view" width="32" height="32"></canvas><video id="video" playsinline muted hidden></video></div>
         <div id="live" class="row" hidden>
-          <button id="camera"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span>Use the camera</span></button>
-          <button id="open"><svg class="icon" aria-hidden="true"><use href="#i-picture"/></svg><span>Open a picture</span></button><input id="file" type="file" accept="image/*" hidden>
+          <button id="camera"><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span>Camera</span></button>
+          <button id="open"><svg class="icon" aria-hidden="true"><use href="#i-picture"/></svg><span>Picture</span></button><input id="file" type="file" accept="image/*" hidden>
         </div>
         <p id="hint" class="muted"></p>
       </div>

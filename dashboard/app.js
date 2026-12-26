@@ -178,8 +178,8 @@ function show(r) {
 }
 
 function drawStrip(total) {
-  const c = $("strip"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = 84;
-  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = h * dpr; }
+  const c = $("strip"), dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const g = c.getContext("2d"), css = getComputedStyle(document.documentElement), left = 18, base = h - 6;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
@@ -260,6 +260,7 @@ function reset() {
   $("hint").textContent = live ? "Pictures stay on this machine. The models see the centre square." : "";
   $("place").textContent = state.external ? "Time to the answer includes the network between this machine and your boards." : "All devices are containers on a single machine, so expect other times on edge hardware.";
   buildCards();
+  drawStrip(used.length);
   refresh();
 }
 function use(s) {
@@ -334,7 +335,7 @@ $("theme").onclick = () => {
   expected = await (await fetch("/api/expected")).json();
   samples = new Uint8Array(await (await fetch("/api/samples")).arrayBuffer());
   for (const [k, title] of Object.entries(state.datasets)) {
-    const o = el("option", "", k === "imagenet" ? `${title}, camera or picture` : title);
+    const o = el("option", "", title);
     o.value = k;
     $("dataset").append(o);
   }
