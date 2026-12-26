@@ -1,4 +1,4 @@
-"""One emulated device: the worker of the node image and a control port for the dashboard.
+"""One device, emulated or real: the worker of the node image and a control port for the dashboard.
 
 Stopping a device closes its worker, so the requester sees a lost connection. Delay, jitter and
 loss are the worker's own emulation settings and take effect with the next image.

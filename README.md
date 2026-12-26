@@ -7,7 +7,8 @@
 
 # Variant Parallelism live demo
 
-Seven emulated devices classify the same image, each with its own variant of a neural network. One more device
+This is the live demo of [variant parallelism](https://variantparallelism.github.io), a method for distributed neural
+network inference on edge and IoT devices. Seven emulated devices classify the same image, each with its own variant of a neural network. One more device
 runs the full base model for comparison. The dashboard shows the top k classes of each device, the combined
 prediction, the speedup, and the accuracy. Stop, slow down or restart devices, and see how speed and accuracy
 change while the answers continue.
@@ -38,6 +39,9 @@ SHA-256 of everything. The Food-101 images are not ours and are not part of this
 downloaded, the demo starts with CIFAR-10.
 `docker compose down -v` removes everything again. Use `PORT=9000 docker compose up` for another port. If you
 already have the release files, `VP_RELEASE=/path/to/release docker compose up` reads them from there.
+
+To use Raspberry Pi or Jetson Nano boards instead of containers, see
+[below](#run-it-on-raspberry-pi-and-jetson-nano-boards).
 
 ## What to try
 
@@ -78,8 +82,43 @@ our benchmark. The speedup compares the median time to the answer of the variant
 latest 20 images on your machine. The two take turns in going first, so that neither profits from a processor that
 the other one has woken up.
 
-The devices are containers on a single machine. Latencies therefore describe that machine, not an edge device. To
-use real devices, see
+By default the devices are containers on a single machine. Latencies then describe that machine, not an edge device.
+
+## Run it on Raspberry Pi and Jetson Nano boards
+
+You need one to seven boards in the same network as your computer, each with a 64-bit system (`uname -m` prints
+`aarch64`) and Docker.
+
+* **Raspberry Pi:** the 64-bit Raspberry Pi OS with [Docker for Debian](https://docs.docker.com/engine/install/debian/).
+* **Jetson Nano:** the system from NVIDIA. Update Docker if it is older than 20.10.10, because its default seccomp
+  profile stops Python in our container from starting threads. If you cannot update it, add
+  `--security-opt seccomp=unconfined` to `docker run`, which also removes a layer of protection. The worker computes
+  on the CPU and does not use the GPU.
+
+On every board:
+
+```bash
+git clone https://github.com/VariantParallelism/demo && cd demo
+docker run -d --name vp-device --restart unless-stopped \
+  --network host -v "$PWD/device:/device:ro" --entrypoint python \
+  ghcr.io/variantparallelism/node:latest /device/device.py
+```
+
+On your computer, with the addresses of your boards and the slowest one first:
+
+```bash
+git clone https://github.com/VariantParallelism/demo && cd demo
+export DEVICES=192.168.1.11,192.168.1.12,192.168.1.13
+docker compose up --no-deps dashboard
+```
+
+The first address gets the smallest variant. The base model runs on the last board, unless `BASELINE` names another
+address. With fewer boards than variants, the largest variants are left out. Choose a longer deadline in the
+dashboard if the boards need more time. `docker rm -f vp-device` removes a worker again.
+
+The worker listens on the ports 7700 and 7701 without a password or encryption, so use a network that you trust. We
+tested this setup with containers that have their own network addresses, not yet with physical boards. For your own
+application, see
 [docs/devices.md](https://github.com/VariantParallelism/variant-parallelism/blob/main/docs/devices.md).
 
 ## Citation

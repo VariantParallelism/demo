@@ -49,7 +49,7 @@ function buildCards() {
     head.append(el("b", "", d.name.replace("device-", "Device ").replace("baseline", "Base model")), el("span", "muted", d.baseline ? "full network" : `variant ${d.variant.replace(/^v(im)?/, "V$1")}`), c.state);
     c.ms = el("p", "ms", "-");
     c.votes = el("div", "votes");
-    const model = el("p", "muted", `${(d.bytes / 1e6).toFixed(2)} MB, ${Math.round(d.macs / 1e6)} M operations`);
+    const model = el("p", "muted", `${state.external ? `${d.host}, ` : ""}${(d.bytes / 1e6).toFixed(2)} MB, ${Math.round(d.macs / 1e6)} M operations`);
     c.delay = slider("Delay", 1000, 10, (v) => `${v} ms`, (v) => configure(d.name, { delay_ms: v }));
     c.loss = slider("Loss", 100, 5, (v) => `${v} %`, (v) => configure(d.name, { drop_rate: v / 100 }));
     c.button = el("button");
@@ -85,7 +85,7 @@ async function refresh() {
     c.online = d.online;
     c.running = !!d.control?.running;
     c.button.disabled = !d.control;
-    label(c.button, ...(!d.control ? ["off", "Container is down"] : c.running ? ["stop", "Stop"] : ["restart", "Restart"]));
+    label(c.button, ...(!d.control ? ["off", state.external ? "No connection" : "Container is down"] : c.running ? ["stop", "Stop"] : ["restart", "Restart"]));
     if (d.control) { c.delay.set(d.control.delay_ms); c.loss.set(Math.round(d.control.drop_rate * 100)); }
     if (!d.online) { mark(c, "down", c.running ? "connecting" : "stopped"); c.ms.textContent = "-"; }
     c.card.classList.toggle("off", !d.online);
@@ -255,9 +255,10 @@ function reset() {
   $("b-macs").textContent = Math.round(macs(base));
   compare("size", Math.max(...used.map(mb)), mb(base));
   compare("macs", Math.max(...used.map(macs)), macs(base));
-  $("b-note").textContent = `The base model is the full MobileNetV2 on one more device. It sees the same images, and the two take turns in going first. The time to the answer includes sending the image to the devices. Times are medians of the latest 20 images on this machine, with float32 models.` +
+  $("b-note").textContent = `The base model is the full MobileNetV2 on ${state.external ? "one of the devices" : "one more device"}. It sees the same images, and the two take turns in going first. The time to the answer includes sending the image to the devices. Times are medians of the latest 20 images, with float32 models.` +
     (state.dataset === "imagenet" ? " Its weights and its accuracy are those published by Keras." : "");
   $("hint").textContent = live ? "Pictures stay on this machine. The models see the centre square." : "";
+  $("place").textContent = state.external ? "The devices are real ones in your network. The times include the network between them and this machine." : "The devices are containers on a single machine, so their times are those of this machine and not of an edge device.";
   buildCards();
   refresh();
 }
@@ -306,9 +307,10 @@ $("all").onclick = async () => {
   refresh();
 };
 for (const b of document.querySelectorAll(".copy")) {
+  const text = b.textContent;
   b.onclick = async () => {
-    try { await navigator.clipboard.writeText(b.nextElementSibling.textContent); label(b, "check", "Copied"); } catch (e) { label(b, "copy", "Not possible"); }
-    setTimeout(() => { label(b, "copy", "Copy BibTeX"); }, 1500);
+    try { await navigator.clipboard.writeText(b.parentElement.querySelector("pre").textContent); label(b, "check", "Copied"); } catch (e) { label(b, "copy", "Not possible"); }
+    setTimeout(() => { label(b, "copy", text); }, 1500);
   };
 }
 const themeLabel = () => $("theme").setAttribute("aria-label", document.documentElement.dataset.theme === "light" ? "Switch to dark mode" : "Switch to light mode");

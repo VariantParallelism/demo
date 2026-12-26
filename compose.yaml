@@ -25,6 +25,8 @@ services:
     init: true
     environment:
       DASHBOARD: /app/dashboard
+      DEVICES: ${DEVICES:-}      # addresses of real devices, see README.md
+      BASELINE: ${BASELINE:-}
       PUBLIC_PORT: ${PORT:-8090}
       RELEASE_URL: ${RELEASE_URL:-https://github.com/VariantParallelism/variant-parallelism/releases/download/v0.1.0}
     volumes:

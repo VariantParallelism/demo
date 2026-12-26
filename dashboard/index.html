@@ -3,9 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Variant Parallelism, live demo</title>
+  <title>Variant Parallelism live demo: distributed inference on edge devices</title>
+  <meta name="description" content="Live demo of variant parallelism. Several devices classify the same image with their own variant of a neural network, and predictions continue when devices are stopped or slowed down.">
   <meta name="author" content="Navidreza Asadi">
+  <link rel="canonical" href="https://variantparallelism.github.io/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Variant Parallelism">
+  <meta property="og:title" content="Variant Parallelism live demo: distributed inference on edge devices">
+  <meta property="og:description" content="Live demo of variant parallelism. Several devices classify the same image with their own variant of a neural network, and predictions continue when devices are stopped or slowed down.">
+  <meta property="og:url" content="https://variantparallelism.github.io/">
+  <meta property="og:image" content="https://variantparallelism.github.io/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Variant Parallelism, fast distributed inference that keeps answering when devices fail">
+  <meta name="twitter:card" content="summary_large_image">
   <script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,7 +28,7 @@
       <nav class="nav" aria-label="Sections">
         <a class="brand" href="#top">Variant Parallelism</a>
         <div class="links" id="nav-links">
-          <a href="#try">Try it</a><a href="#compare">Compare</a><a href="#devices">Devices</a><a href="#cite">Cite</a><a href="https://variantparallelism.github.io">Project page</a>
+          <a href="#try">Try it</a><a href="#compare">Compare</a><a href="#devices">Devices</a><a href="#cite">Cite</a><a href="#deploy">Your devices</a><a href="https://variantparallelism.github.io">Project page</a>
         </div>
       </nav>
       <div class="actions">
@@ -96,7 +109,7 @@
     <section id="devices">
       <h2>Devices</h2>
       <div id="cards" class="cards"></div>
-      <p class="muted foot">The devices are containers on a single machine, so their times are those of this machine and not of an edge device.</p>
+      <p id="place" class="muted foot"></p>
     </section>
     <section id="cite">
       <h2>Cite</h2>
@@ -135,7 +148,64 @@
         </div>
       </div>
     </section>
+    <section id="deploy">
+      <h2>Run it on your own devices</h2>
+      <p class="intro">The same demo runs on edge devices such as Raspberry Pi and Jetson Nano boards. Each
+        board starts a small worker without a model. This dashboard runs on your computer and sends
+        every board its variant over the network.</p>
+      <ol class="steps">
+        <li class="panel">
+          <h3>Prepare the boards</h3>
+          <p>Use one to seven boards in the same network as your computer. Each one needs a 64-bit
+            system and Docker. The command <code>uname -m</code> has to print <code>aarch64</code>.</p>
+          <p><b>Raspberry Pi.</b> Install the 64-bit Raspberry Pi OS, then
+            <a href="https://docs.docker.com/engine/install/debian/">Docker for Debian</a>.</p>
+          <p><b>Jetson Nano.</b> The system from NVIDIA already is 64-bit. Check
+            <code>docker version</code> and update Docker if it is older than 20.10.10, because Python
+            cannot start threads in our container with older versions. The worker computes on the CPU
+            and does not use the GPU.</p>
+        </li>
+        <li class="panel">
+          <h3>Start a worker on every board</h3>
+          <button type="button" class="copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+          <pre><code>git clone https://github.com/VariantParallelism/demo
+cd demo
+docker run -d --name vp-device \
+  --restart unless-stopped --network host \
+  -v "$PWD/device:/device:ro" \
+  --entrypoint python \
+  ghcr.io/variantparallelism/node:latest \
+  /device/device.py</code></pre>
+          <p>The worker listens on the ports 7700 and 7701. Find the address of the board with
+            <code>hostname -I</code>.</p>
+        </li>
+        <li class="panel">
+          <h3>Start the dashboard on your computer</h3>
+          <button type="button" class="copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span></button>
+          <pre><code>git clone https://github.com/VariantParallelism/demo
+cd demo
+export DEVICES=192.168.1.11,192.168.1.12,192.168.1.13
+docker compose up --no-deps dashboard</code></pre>
+          <p>Replace the addresses with yours, and put the slowest board first because it gets the
+            smallest variant. The base model runs on the last board. Set <code>BASELINE</code> to
+            another address to give it a board of its own.</p>
+          <p>Then open <a href="http://localhost:8090">localhost:8090</a>. If the boards need more time,
+            choose a longer deadline at the top of the page.</p>
+        </li>
+      </ol>
+      <p class="muted foot">Use a network that you trust. The images travel unencrypted, and everyone in this
+        network can reach the workers. To build your own application, continue with the
+        <a href="https://github.com/VariantParallelism/variant-parallelism/blob/main/docs/devices.md">guide for real devices</a>.</p>
+    </section>
   </main>
+  <footer class="footbar">
+    <div class="wrap">
+      <span>© 2026 <a href="https://asadi.io">Navidreza Asadi</a></span>
+      <span><a href="https://github.com/VariantParallelism/demo/blob/main/LICENSE">Apache License 2.0</a></span>
+      <span>Updated in December 2026</span>
+      <a class="site" href="https://asadi.io">asadi.io</a>
+    </div>
+  </footer>
   <p id="error" role="alert" hidden></p>
   <script src="app.js"></script>
 </body>

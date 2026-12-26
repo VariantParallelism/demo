@@ -38,8 +38,15 @@ DATASETS = {
     "imagenet": {"title": "ImageNet", "run": "vp-imagenet-2023",
                  "baseline": "vp-imagenet-baseline"},
 }
-DEVICES = [f"device-{i}" for i in range(1, 8)]
-BASELINE = "baseline"                    # one more device, with the full MobileNetV2
+# Name in the dashboard -> address. DEVICES lists real devices, the one for the smallest variant
+# first. BASELINE runs the full MobileNetV2, by default on the last device of that list.
+ADDRESSES = [a.strip() for a in os.environ.get("DEVICES", "").split(",") if a.strip()]
+EXTERNAL = bool(ADDRESSES)
+DEVICES = {f"device-{i}": a for i, a in
+           enumerate(ADDRESSES[:7] or [f"device-{i}" for i in range(1, 8)], 1)}
+BASELINE = "baseline"
+HOSTS = DEVICES | {BASELINE: os.environ.get("BASELINE")
+                   or (ADDRESSES[:7][-1] if EXTERNAL else BASELINE)}
 LABELS = json.loads((HERE / "labels.json").read_text())
 EXPECTED = json.loads((HERE / "expected.json").read_text())
 
@@ -101,7 +108,7 @@ class Cluster:
         self.requester: Requester | None = None
         self.baseline: Requester | None = None
         self.variants_first = False
-        self.status: dict[str, dict | None] = dict.fromkeys([*DEVICES, BASELINE])
+        self.status: dict[str, dict | None] = dict.fromkeys(HOSTS)
         with np.load(MODELS / "samples-cifar10.npz") as z:
             self.samples, self.labels = z["images"], z["labels"]
         self.select(dataset)
@@ -114,8 +121,9 @@ class Cluster:
                 if requester:
                     requester.close()
             self.dataset = dataset
-            self.requester, self.info = load(DATASETS[dataset]["run"], DEVICES)
-            self.baseline, self.baseline_info = load(DATASETS[dataset]["baseline"], [BASELINE])
+            self.requester, self.info = load(DATASETS[dataset]["run"], [*DEVICES.values()])
+            self.baseline, self.baseline_info = load(
+                DATASETS[dataset]["baseline"], [HOSTS[BASELINE]])
 
     def sample_count(self) -> int:
         return {"cifar10": len(self.samples), "food101": len(food101.INDEX["images"])}.get(
@@ -159,31 +167,33 @@ class Cluster:
             out |= {"label": names[p.label], "confidence": float(p.probs[p.label]),
                     "latency_ms": p.latency_ms}
             out["devices"] = {
-                link.dep.host: describe(p.votes[link.key], p.worker_ms[link.key], names)
-                for link in links if link.key in p.votes}
+                name: describe(p.votes[link.key], p.worker_ms[link.key], names)
+                for name, link in zip(DEVICES, links, strict=False) if link.key in p.votes}
         return out
 
     def state(self) -> dict:
         with self.lock:
-            links = [*self.requester.links, *self.baseline.links]
+            links = [*zip(DEVICES, self.requester.links, strict=False),
+                     (BASELINE, self.baseline.links[0])]
             dataset, info = self.dataset, self.info
             variants = {v["name"]: v
                         for v in info["variants"] + self.baseline_info["variants"]}
         return {
             "dataset": dataset, "input_size": info["input_size"],
             "datasets": {k: v["title"] for k, v in DATASETS.items()},
-            "samples": self.sample_count(),
+            "samples": self.sample_count(), "external": EXTERNAL,
             "devices": [{
-                "name": link.dep.host, "variant": link.dep.variant,
-                "online": link.ready.is_set(), "control": self.status[link.dep.host],
+                "name": name, "host": link.dep.host, "variant": link.dep.variant,
+                "online": link.ready.is_set(), "control": self.status[name],
                 "bytes": variants[link.dep.variant]["bytes"],
                 "macs": variants[link.dep.variant]["macs"],
-                "baseline": link.dep.host == BASELINE,
-            } for link in links],
+                "baseline": name == BASELINE,
+            } for name, link in links],
         }
 
     def control(self, name: str, action: str, body: bytes = b"") -> dict:
-        request = urllib.request.Request(f"http://{name}:7701/{action}", data=body, method="POST")
+        request = urllib.request.Request(f"http://{HOSTS[name]}:7701/{action}", data=body,
+                                         method="POST")
         with urllib.request.urlopen(request, timeout=3) as r:
             self.status[name] = json.load(r)
         return self.status[name]
@@ -191,7 +201,7 @@ class Cluster:
     def _watch(self, name: str) -> None:
         while True:
             try:
-                with urllib.request.urlopen(f"http://{name}:7701/", timeout=2) as r:
+                with urllib.request.urlopen(f"http://{HOSTS[name]}:7701/", timeout=2) as r:
                     self.status[name] = json.load(r)
             except (OSError, ValueError):
                 self.status[name] = None
@@ -256,7 +266,7 @@ class Handler(BaseHTTPRequestHandler):
                     and parts[3] in ("start", "stop", "configure"):
                 return self._json(self.cluster.control(parts[2], parts[3], body))
         except OSError:
-            return self._json({"error": "the container of this device does not answer"}, 502)
+            return self._json({"error": "this device does not answer"}, 502)
         except (IndexError, ValueError) as e:
             return self._json({"error": str(e)}, 400)
         self._json({"error": "not found"}, 404)
