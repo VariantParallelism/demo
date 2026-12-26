@@ -257,9 +257,7 @@ function reset() {
   compare("macs", Math.max(...used.map(macs)), macs(base));
   $("b-note").textContent = `The base model is the full MobileNetV2 on one more device. It sees the same images, and the two take turns in going first. The time to the answer includes sending the image to the devices. Times are medians of the latest 20 images on this machine, with float32 models.` +
     (state.dataset === "imagenet" ? " Its weights and its accuracy are those published by Keras." : "");
-  $("hint").textContent = live
-    ? "Pictures stay on this machine. The models see the centre square."
-    : `${state.samples} test images with known labels.`;
+  $("hint").textContent = live ? "Pictures stay on this machine. The models see the centre square." : "";
   buildCards();
   refresh();
 }
