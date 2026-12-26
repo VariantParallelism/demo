@@ -19,7 +19,12 @@ function fail(e) {
 }
 const median = (values) => {              // of the latest images that got an answer
   const v = values.filter((x) => x !== null).sort((a, b) => a - b);
-  return v.length ? `${v[v.length >> 1].toFixed(1)} ms` : "-";
+  return v.length ? v[v.length >> 1] : null;
+};
+const compare = (row, ours, base) => {   // the better one is bold, and lower is better
+  const known = ours !== null && base !== null;
+  $(`o-${row}`).classList.toggle("best", known ? ours < base : ours !== null);
+  $(`b-${row}`).classList.toggle("best", known ? base < ours : base !== null);
 };
 const variants = () => state.devices.filter((d) => !d.baseline);
 const el = (tag, cls, text) => {
@@ -136,7 +141,10 @@ function show(r) {
   $("b-answers").textContent = `${b ? 1 : 0} of 1`;
   times.push([answered.length ? Math.max(...answered.map((d) => r.devices[d].ms)) : null, b?.ms ?? null, r.label === null ? null : r.latency_ms, b?.latency_ms ?? null]);
   if (times.length > 20) times.shift();
-  ["o-cpu", "b-cpu", "o-ms", "b-ms"].forEach((id, i) => { $(id).textContent = median(times.map((t) => t[i])); });
+  const ms = [0, 1, 2, 3].map((i) => median(times.map((t) => t[i])));
+  ["o-cpu", "b-cpu", "o-ms", "b-ms"].forEach((id, i) => { $(id).textContent = ms[i] === null ? "-" : `${ms[i].toFixed(1)} ms`; });
+  compare("cpu", ms[0], ms[1]);
+  compare("ms", ms[2], ms[3]);
   for (const [name, c] of Object.entries(cards)) {
     const a = name === "baseline" ? b : r.devices[name];
     if (!a) { if (c.online) mark(c, "late", "no answer"); continue; }
@@ -240,6 +248,8 @@ function reset() {
   $("b-size").textContent = `${mb(base).toFixed(1)} MB`;
   $("o-macs").textContent = range(macs, Math.round);
   $("b-macs").textContent = Math.round(macs(base));
+  compare("size", Math.max(...used.map(mb)), mb(base));
+  compare("macs", Math.max(...used.map(macs)), macs(base));
   $("b-note").textContent = `The base model is the full MobileNetV2 on one more device. It sees the same images, and the two take turns in going first. The time to the answer includes sending the image to the devices. Times are medians of the latest 20 images on this machine.` +
     (state.dataset === "imagenet" ? "" : " We measured the speedup on one CPU core with the Food-101 models.") +
     (state.dataset === "imagenet" ? " Its weights and its accuracy are those published by Keras." : "");

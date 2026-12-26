@@ -58,6 +58,8 @@ button:hover, select:hover { border-color: var(--muted); }
 .compare thead td { width: 45%; }
 .compare tbody th { text-align: left; font-weight: 400; color: var(--muted); }
 .compare .ours { color: var(--accent-text); } .compare .base { color: var(--base); }
+.compare tr > :nth-child(2) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.compare .best { font-weight: 700; }
 .good { color: var(--accent-text); } .bad { color: var(--bad); }
 #hint, #b-note, .foot, #cite p { text-align: justify; hyphens: auto; }
 .card.base { border-color: var(--base); }
